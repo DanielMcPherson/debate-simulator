@@ -16,6 +16,7 @@ import {
   CONNECTORS,
   INTENSIFIERS,
   POWERUPS,
+  OPPONENT_CARDS,
   findDef,
 } from '../data/cards';
 
@@ -99,9 +100,28 @@ const subs = (...ids: string[]): Card[] => ids.flatMap((id) => instances(byId(id
  * shared pool) plus power-ups and a few subjects. An opponent's `style` makes its
  * deck mostly that archetype's signatures; the player (no style) gets a full
  * spread across all three for variety.
+ *
+ * Passing an `opponentId` that has an authored set in OPPONENT_CARDS makes the deck
+ * that CHARACTER's (2026-12): its own voice (signature predicates ×2, its NPs and its
+ * one signature finisher) replaces the second archetype's generic zingers, and the
+ * style's generic zingers drop to one copy each — so a debate against Mudslinger reads
+ * like Mudslinger, not like "the attack deck". The signature sets cover all three
+ * intents themselves, which keeps the all-intent coverage the hidden crowd demands.
  */
-export function buildPrivateDeck(style?: 'brag' | 'attack' | 'pander'): Card[] {
+export function buildPrivateDeck(style?: 'brag' | 'attack' | 'pander', opponentId?: string): Card[] {
   const powerups = each(POWERUPS); // every deck carries the one-shot action cards
+  const sig = opponentId ? OPPONENT_CARDS[opponentId] : undefined;
+  if (style && sig) {
+    const own = [...each(sig.filter((c) => c.role === 'predicate'), 2), ...each(sig.filter((c) => c.role !== 'predicate'))];
+    switch (style) {
+      case 'brag':
+        return [...own, ...each(SIG_BRAG), ...each(SIG_SUBJ_BRAG), ...subs('s_i', 's_admin', 'o_freedom'), ...powerups];
+      case 'attack':
+        return [...own, ...each(SIG_ATTACK), ...each(SIG_SUBJ_ATTACK), ...each(SIG_OBJECTS), ...subs('s_opp', 's_career', 'o_satan'), ...powerups];
+      case 'pander':
+        return [...own, ...each(SIG_PANDER), ...each(SIG_SUBJ_PANDER), ...subs('s_people', 's_families', 'o_freedom'), ...powerups];
+    }
+  }
   switch (style) {
     case 'brag':
       return [...each(SIG_BRAG, 2), ...each(SIG_PANDER), ...each(SIG_SUBJ_BRAG), ...subs('s_i', 's_admin', 'o_freedom'), ...powerups];

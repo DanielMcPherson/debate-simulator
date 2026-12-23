@@ -761,8 +761,11 @@ button.ghost.danger:hover:not(:disabled) { color:#ffb3b3; border-color:var(--the
   display:flex; align-items:center; gap:10px; padding:10px 12px;
   border:1px solid var(--line); border-radius:8px; background:var(--panel-2); position:relative;
 }
-.rung + .rung { margin-top:14px; }
-.rung + .rung::before { content:""; position:absolute; left:21px; top:-14px; height:14px; width:2px; background:var(--line); }
+.rung + .rung { margin-top:10px; }
+.rung + .rung::before { content:""; position:absolute; left:21px; top:-10px; height:10px; width:2px; background:var(--line); }
+.tier-head { font-family:var(--display); color:var(--gold); font-size:13px; letter-spacing:1.5px; text-transform:uppercase; margin:14px 0 6px; }
+.tier-head:first-child { margin-top:0; }
+.rung-boss { font-size:10px; font-weight:700; letter-spacing:1px; color:#e06a5a; border:1px solid #e06a5a; border-radius:4px; padding:0 4px; vertical-align:2px; }
 .rung-icon { width:20px; text-align:center; font-size:14px; }
 .rung-name { flex:1; font-size:15px; }
 .rung-blurb { display:block; font-size:12px; font-weight:400; font-style:italic; color:var(--muted); }

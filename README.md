@@ -187,8 +187,8 @@ than its handicap — so a player who lands a correct `but`/`and` combo out-scor
 
 ## Campaign (run progression)
 
-A debate is one rung of a **6-opponent campaign ladder** of rising difficulty
-(Gov. Patty Pander → … → Maximilian Q. Grandstand III, the final boss; the AI
+A debate is one rung of a **10-debate campaign ladder** in three tiers (City Hall → The Primary → The General) of rising difficulty
+(Gov. Patty Pander → … → Maximilian Q. Grandstand III, the final boss; each opponent plays their own signature cards in their own voice; the AI
 plays longer combos the higher you climb). Before the first debate and between
 each one, a **Slay-the-Spire-style campaign map** shows the straight-line ladder —
 who you've beaten, who's next, and the rising difficulty. A fresh run opens on a
@@ -197,7 +197,7 @@ before the first map, to onboard new players. **Win a
 debate → choose one of three reward cards** to add to your deck. Rewards are
 exclusive (never in a starting deck) and stronger than normal — ±4 predicates and
 high-intensity loaded subjects ("My crooked, treasonous opponent"). They **carry
-up the ladder**; **lose and the run resets** to the default deck. Beat all six to
+up the ladder**; **lose and the run resets** to the default deck. Beat all ten to
 win the campaign.
 
 Card **effectiveness scales**, too: a loaded subject multiplies its clause, so

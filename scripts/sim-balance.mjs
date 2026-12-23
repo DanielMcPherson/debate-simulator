@@ -6,6 +6,7 @@
 //   npx vite-node scripts/sim-balance.mjs expB 100   # progression deck (rewards + upgrades) per rung
 //   npx vite-node scripts/sim-balance.mjs expC 100   # opponent-deck-quality injection, rungs 4-6
 //   npx vite-node scripts/sim-balance.mjs expD 100   # AI planning-depth sweep at the boss
+//   npx vite-node scripts/sim-balance.mjs expG 100   # the SHIPPED 10-rung ladder (signature decks + deckBoost) vs ext-4 progression proxy
 //   npx vite-node scripts/sim-balance.mjs all 40
 //
 // AI side: the real aiTurn (gaffes, nerves, power-ups, style bias). Player side: a proxy
@@ -109,6 +110,9 @@ function runDebate(cfg) {
     opponentId: cfg.opponentId ?? rung.opponentId,
     playerBonus: cfg.bonus ?? [],
     upgrades: cfg.upgrades,
+    // expG: the real ladder's engine-side opponent deck quality (LadderRung.deckBoost/upgradeSteps).
+    aiDeckBoost: cfg.ladderDeck ? rung?.deckBoost : undefined,
+    aiUpgradeSteps: cfg.ladderDeck ? rung?.upgradeSteps : undefined,
   });
   // Proposed-opponent override: CLONE the opponent def (never mutate the shared OPPENENTS
   // entry) so a hypothetical gaffeChance can be simulated without touching cards.ts.
@@ -246,4 +250,24 @@ if (exp === 'expE' || exp === 'all') {
   runConfig(`  vs default deck, player ext 4`, (seed) => ({ rung: 5, seed, playerExtend: 4, aiExtend: 4, aiBoost: 6, aiUpgradeSteps: 9 }), N);
   runConfig(`  vs rich progression, player ext 4`, (seed) => ({ ...progressionCfg(5, seed, 4, 2), aiExtend: 4, aiBoost: 6, aiUpgradeSteps: 9 }), N);
   runConfig(`  vs rich progression, player ext 6`, (seed) => ({ ...progressionCfg(5, seed, 6, 2), aiExtend: 4, aiBoost: 6, aiUpgradeSteps: 9 }), N);
+}
+
+// The SHIPPED 10-rung ladder (2026-12): real opponents (signature decks), real gaffeChance, and
+// the engine-side deckBoost/upgradeSteps from LADDER. Player model as expF: ext-4 proxy, rewards
+// ≈ 1.5×wins; upgrade steps follow the consultant visits before debates 3/5/8/10 (one upgrade
+// service per visit ⇒ +2 steps each).
+const STEPS_G = [0, 0, 2, 2, 4, 4, 4, 6, 6, 8];
+if (exp === 'expG' || exp === 'all') {
+  console.log(`\n=== G. SHIPPED 10-RUNG LADDER — vs ext-4 progression player (N=${N}) ===`);
+  const only = process.env.SIM_RUNGS?.split(',').map(Number); // e.g. SIM_RUNGS=4,10 — 1-based
+  LADDER.forEach((r, i) => {
+    if (only && !only.includes(i + 1)) return;
+    runConfig(`  ${String(i + 1).padStart(2)} T${r.tier} ${r.opponentId} (ext${r.maxExtend} +${r.deckBoost ?? 0}/${r.upgradeSteps ?? 0})`, (seed) => {
+      const rng = makeRng(seed ^ 0x1234abcd);
+      const bonus = draftRewards(Math.round(i * 1.5), rng);
+      const deckDefs = [...buildPrivateDeck(), ...bonus].map((c) => ({ id: c.id.split('#')[0] }));
+      const upgrades = assignUpgrades(deckDefs, STEPS_G[i] ?? 0, rng);
+      return { rung: i, ladderDeck: true, playerExtend: 4, seed, bonus, upgrades };
+    }, N);
+  });
 }

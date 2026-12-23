@@ -3,7 +3,7 @@ import { isComplete, canAppend } from './grammar';
 import { scoreStatement, type ScoreOptions } from './scoring';
 import { mergeRelicMods } from './relics';
 import { renderSentence, cardLabel } from './morphology';
-import { TOPICS, OPPONENTS, CROWDS, ALL, findDef, findRelic, resolveTier, PERIOD, PERIOD_ENABLED } from '../data/cards';
+import { TOPICS, OPPONENTS, CROWDS, ALL, REWARDS, UPGRADES, findDef, findRelic, resolveTier, PERIOD, PERIOD_ENABLED } from '../data/cards';
 import {
   buildPrivateDeck,
   buildSharedDeck,
@@ -29,6 +29,9 @@ export interface GameOptions {
   removedCards?: string[];
   /** Original base id → tier the player upgraded it to (Punch Up the Zingers). */
   upgrades?: Record<string, number>;
+  /** Opponent deck quality (the ladder's deckBoost / upgradeSteps — see LadderRung). */
+  aiDeckBoost?: number;
+  aiUpgradeSteps?: number;
   /** Relic ids carried from the run (player-only passives; resolved via findRelic). */
   relics?: string[];
   /** First-debate onboarding (guaranteed first hand + simple opponent on Q1). */
@@ -111,6 +114,52 @@ function newPlayer(id: PlayerId): PlayerState {
   return { id, deck: [], hand: [], discard: [], line: [], done: false };
 }
 
+/** Rough card strength — ranks reward cards for the AI deck boost and upgrade spending
+ *  (mirrors scripts/sim-balance.mjs's player model, so the sim's tuning carries over). */
+function cardPower(c: Card): number {
+  return Math.abs(c.sentiment ?? 0) + (c.ceiling ?? 0) * 0.7 + (c.factor ? c.factor * 3 : 0) + (c.intensity ? c.intensity * 2 : 0);
+}
+
+/** Does a reward card suit an opponent's style? Connectors and finishers suit everyone. */
+function suitsStyle(c: Card, style: 'brag' | 'attack' | 'pander'): boolean {
+  if (c.role === 'powerup') return false;
+  if (c.role === 'connector' || c.role === 'intensifier') return true;
+  if (c.role === 'np') return c.side === (style === 'attack' ? 'opponent' : style === 'brag' ? 'self' : 'audience');
+  const s = c.sentiment ?? 0;
+  return style === 'attack' ? s < 0 : s > 0;
+}
+
+/** `k` style-appropriate REWARDS for an opponent's deck: drawn (seeded) from the stronger half. */
+function aiBoostCards(style: 'brag' | 'attack' | 'pander', k: number, rng: Rng): Card[] {
+  const ranked = REWARDS.filter((c) => suitsStyle(c, style)).sort((a, b) => cardPower(b) - cardPower(a));
+  const top = ranked.slice(0, Math.max(k, Math.ceil(ranked.length / 2)));
+  return shuffle(top, rng).slice(0, k).flatMap((c) => instances(c, 1));
+}
+
+/** Spend `steps` upgrade tier-steps on an opponent's built deck, greedily on the biggest gain
+ *  (deterministic). Every copy of an upgraded base id upgrades together, as for the player. */
+function applyAiUpgrades(deck: Card[], steps: number): Card[] {
+  const tiers: Record<string, number> = {};
+  const bases = [...new Set(deck.map((c) => c.id.split('#')[0]))].filter((id) => UPGRADES[id]);
+  const gain = (id: string): number => {
+    const cur = resolveTier(id, tiers[id] ?? 0);
+    const next = resolveTier(id, (tiers[id] ?? 0) + 1);
+    return cur && next && next.id !== cur.id ? cardPower(next) - cardPower(cur) : -Infinity;
+  };
+  for (let s = 0; s < steps; s++) {
+    let best: string | undefined;
+    for (const id of bases) if (gain(id) > -Infinity && (best === undefined || gain(id) > gain(best))) best = id;
+    if (!best) break;
+    tiers[best] = (tiers[best] ?? 0) + 1;
+  }
+  return deck.map((c) => {
+    const [base, inst] = c.id.split('#');
+    const t = tiers[base];
+    const def = t ? resolveTier(base, t) : undefined;
+    return def && def.id !== base ? { ...def, id: `${def.id}#${inst ?? '0'}` } : c;
+  });
+}
+
 function dealRound(state: GameState): void {
   const rng = rngFor.get(state)!;
   // Each question gets ONE deal that does not replenish — scarcity is the source
@@ -145,7 +194,11 @@ function dealRound(state: GameState): void {
     if (p.deck.length === 0 && p.hand.length === 0 && p.discard.length === 0) {
       // The player's earned reward cards (fresh instances) are shuffled in too.
       const bonus = p.id === 'player' ? (state.playerBonus ?? []).flatMap((c) => instances(c, 1)) : [];
-      let built = [...buildPrivateDeck(style), ...bonus];
+      let built = [...buildPrivateDeck(style, p.id === 'ai' ? state.opponent?.id : undefined), ...bonus];
+      // Late-ladder opponent deck quality: style-appropriate reward cards shuffled in, then
+      // upgrade tier-steps spent on the deck (the same chains the player punches up).
+      if (p.id === 'ai' && style && state.aiDeckBoost) built.push(...aiBoostCards(style, state.aiDeckBoost, rng));
+      if (p.id === 'ai' && state.aiUpgradeSteps) built = applyAiUpgrades(built, state.aiUpgradeSteps);
       // Debate Consultant: the player has cut some cards from their deck (by base id).
       if (p.id === 'player' && state.removedCards?.length) {
         const cut = new Set(state.removedCards);
@@ -356,6 +409,8 @@ export function createGame(opts: GameOptions = {}): GameState {
   state.playerBonus = opts.playerBonus ?? [];
   state.removedCards = opts.removedCards ?? [];
   state.upgrades = opts.upgrades ?? {};
+  state.aiDeckBoost = opts.aiDeckBoost ?? 0;
+  state.aiUpgradeSteps = opts.aiUpgradeSteps ?? 0;
   state.relics = (opts.relics ?? []).map(findRelic).filter((r): r is NonNullable<typeof r> => !!r);
   state.appealsLeft = opts.appeals ?? APPEALS_PER_DEBATE;
   // The Incumbent: the bar starts tilted toward the holder. Once per DEBATE, not per

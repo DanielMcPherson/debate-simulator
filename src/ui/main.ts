@@ -9,7 +9,7 @@ import { toggleStar, keepTopLines, HALL_KEY, HALL_MAX, type Star } from './hall'
 import { isNameOfTheGame } from './nameOfTheGame';
 import { speakStatement, stopSpeaking, voiceMuted, setVoiceMuted } from './speech';
 import { isComplete, canAppend } from '../engine/grammar';
-import { LADDER, REWARDS, RELICS, findRelic, OPPONENTS, PERIOD, PERIOD_ENABLED, UNDER_OATH, upgradeOf, resolveTier } from '../data/cards';
+import { LADDER, TIER_NAMES, OPPONENT_BANTER, REWARDS, RELICS, findRelic, OPPONENTS, PERIOD, PERIOD_ENABLED, UNDER_OATH, upgradeOf, resolveTier } from '../data/cards';
 
 const app = document.getElementById('app')!;
 // The opponent visibly "thinks" before each pick (the pause is the tell that a turn is
@@ -66,6 +66,8 @@ function freshRun() {
 let run = freshRun(); // rung + earned cards + candidate + cuts + upgrades + relics + this run's lines
 type RunScreen = 'tutorial' | 'select' | 'map' | 'result' | 'reward' | 'awardhint' | 'consultant' | 'upgradereveal' | 'defeat' | 'victory';
 let runScreen: RunScreen | null = null;
+let abandonArmedAt = 0; // "Abandon Run" needs a second tap within ABANDON_CONFIRM_MS
+const ABANDON_CONFIRM_MS = 4000;
 let awardHintSeen = false; // one-time-ever: after the FIRST card award, teach the player to hunt for more
 
 // Debate Consultant — a between-debate deck-refinement waypoint offering a MENU of services,
@@ -83,24 +85,28 @@ let awardHintSeen = false; // one-time-ever: after the FIRST card award, teach t
 type ConsultantService = 'menu' | 'trim' | 'upgrade';
 type ServiceKey = 'trim' | 'newcards' | 'upgrade';
 const CONSULTANT_WAYPOINTS: Record<number, { picks: number; cut: number; newCards: number; upgrades: number }> = {
+  // Keyed by the rung ABOUT to be played (post-increment). 10-rung ladder (2026-12): one visit
+  // mid-tier-1, one at each tier boundary's boss prep, and the final-boss prep gets all three.
   2: { picks: 1, cut: 5, newCards: 3, upgrades: 2 }, // before debate 3
-  4: { picks: 2, cut: 5, newCards: 3, upgrades: 2 }, // before debate 5
-  5: { picks: 3, cut: 5, newCards: 3, upgrades: 2 }, // before debate 6 — boss prep
+  4: { picks: 2, cut: 5, newCards: 3, upgrades: 2 }, // before debate 5 — start of The Primary
+  7: { picks: 2, cut: 5, newCards: 3, upgrades: 2 }, // before debate 8 — tier-2 boss prep
+  9: { picks: 3, cut: 5, newCards: 3, upgrades: 2 }, // before debate 10 — final-boss prep
 };
 type ConsultantVisit = { picks: number; cut: number; newCards: number; upgrades: number; service: ConsultantService; picksLeft: number; used: Set<ServiceKey> };
 let consultant: ConsultantVisit | null = null;
 let consultantSel = new Set<string>(); // ORIGINAL base ids selected to cut/upgrade this session
 
-// Winning THIS rung (0-indexed, checked pre-increment in checkDebateEnd — so 3 = debate 4)
-// unlocks the scripted Under Oath award: the guaranteed boss-cracker for the last two debates.
-// Re-point this at the 4-way debate's prize if/when that mid-ladder event ships.
-const UNDER_OATH_RUNG = 3;
+// Winning THIS rung (0-indexed, checked pre-increment in checkDebateEnd — so 7 = debate 8, the
+// tier-2 boss) unlocks the scripted Under Oath award: the guaranteed boss-cracker for the last
+// two debates. Re-point this at the 4-way debate's prize if/when that mid-ladder event ships.
+const UNDER_OATH_RUNG = 7;
 
 // Winning THESE rungs adds a scripted relic offer to the reward queue: pick 1 of 2 passive
 // relics (RELICS in cards.ts) — a run-defining edge, deliberately SCARCE (one per run for
 // now; if playtest wants a second waypoint, keep the pick count uniform — tune-for-temptation).
-// Disjoint from UNDER_OATH_RUNG. Re-point to the tier breathers when the 12-rung ladder lands.
-const RELIC_RUNGS = new Set([2]); // after winning debate 3 (checked pre-increment)
+// Disjoint from UNDER_OATH_RUNG. 10-rung ladder: after the tier-1 boss, so the endorsement
+// shapes the whole Primary.
+const RELIC_RUNGS = new Set([3]); // after winning debate 4 (checked pre-increment)
 const RELIC_OFFER_COUNT = 2;
 
 // The player's selectable candidates (cosmetic for now — portrait + name; art in src/ui/art/portraits).
@@ -164,6 +170,8 @@ function startDebate(): GameState {
     seed: (Date.now() & 0xffff) || 1,
     maxRounds: 8,
     opponentId: rung.opponentId,
+    aiDeckBoost: rung.deckBoost, // late-ladder opponent deck quality (LadderRung)
+    aiUpgradeSteps: rung.upgradeSteps,
     playerBonus: run.bonus,
     removedCards: run.removed, // cards cut at a Debate Consultant waypoint
     upgrades: run.upgrades, // cards punched up at a Debate Consultant waypoint
@@ -378,7 +386,7 @@ function greatestHitsHtml(): string {
 // reload can't be used to re-roll a losing debate or a reward draft. Pure FX/animation state
 // is NOT saved; resumeAfterRestore() re-derives what the interrupted animation would have done.
 const SAVE_KEY = 'mokp.run';
-const SAVE_VERSION = 1; // bump when the saved shape changes — an old save is then discarded
+const SAVE_VERSION = 2; // 2: the 10-rung ladder (a v1 save's rung index means a different opponent) // bump when the saved shape changes — an old save is then discarded
 interface RunSave {
   v: number;
   run: typeof run;
@@ -869,12 +877,14 @@ function questionCommentary(): { you: string; opp: string } {
   const nick = (game.opponent?.name ?? 'Opponent').split(' ').pop();
   const youAhead = ['I’ve got the room — keep the momentum.', 'The crowd’s with me. Don’t let up now.', 'Pulling ahead. Stay sharp.'];
   const youEven = ['Neck and neck — this one counts.', 'Anyone’s game. Let’s win this room.', 'Dead heat. Time to land a big one.'];
-  const youBehind = ['He’s slightly ahead, but I can make a comeback.', 'Down, not out — time to turn it around.', 'Okay. Claw it back, one zinger at a time.'];
+  const they = { she: 'She’s', he: 'He’s', they: 'They’re' }[game.opponent?.pronoun ?? 'they'];
+  const youBehind = [`${they} slightly ahead, but I can make a comeback.`, 'Down, not out — time to turn it around.', 'Okay. Claw it back, one zinger at a time.'];
   const oppCocky = [`You’ve got this, ${nick}! Keep telling them what they want to hear!`, 'Too easy. This amateur doesn’t stand a chance.', 'Keep flailing, kid. The crowd loves ME.'];
   const oppEven = ['Game on. May the biggest liar win.', `Turn on the charm, ${nick}. Don’t blow it.`, 'Time to say absolutely nothing, beautifully.'];
   const oppWorried = ['I’m slipping — time to play dirty.', `How is this clown winning? Dig deep, ${nick}.`, 'Pull it together. The polls are tightening.'];
   const you = bar > 8 ? youAhead : bar < -8 ? youBehind : youEven;
-  const opp = bar < -8 ? oppCocky : bar > 8 ? oppWorried : oppEven; // player behind ⇒ opponent is cocky
+  const own = game.opponent ? OPPONENT_BANTER[game.opponent.id] : undefined; // in-character lines
+  const opp = bar < -8 ? own?.cocky ?? oppCocky : bar > 8 ? own?.worried ?? oppWorried : own?.even ?? oppEven; // player behind ⇒ opponent is cocky
   const i = Math.abs(Math.round(bar) + game.round * 3); // stable per question, varies across the debate
   return { you: you[i % you.length], opp: opp[i % opp.length] };
 }
@@ -1321,14 +1331,17 @@ function difficultyStars(rung: number): string {
 /** The Slay-the-Spire-style ladder: a straight line of opponents you climb. */
 function ladderHtml(): string {
   return LADDER.map((rung, i) => {
+    // A tier header opens each Punch-Out-style tier (City Hall → The Primary → The General).
+    const header = i === 0 || LADDER[i - 1].tier !== rung.tier ? `<div class="tier-head">Tier ${rung.tier}: ${TIER_NAMES[rung.tier]}</div>` : '';
     const status = i < run.rung ? 'done' : i === run.rung ? 'current' : 'locked';
     const icon = status === 'done' ? '✓' : status === 'current' ? '▶' : '🔒';
     const crown = i === LADDER.length - 1 ? ' 👑' : '';
     // Hide the character read for opponents you haven't reached yet (a little mystery).
     const blurb = status === 'locked' ? '' : `<span class="rung-blurb">${opponentBlurb(rung.opponentId)}</span>`;
-    return `<div class="rung ${status}">
+    const boss = i < LADDER.length - 1 && LADDER[i + 1].tier !== rung.tier ? ' <span class="rung-boss">BOSS</span>' : '';
+    return `${header}<div class="rung ${status}">
         <span class="rung-icon">${icon}</span>
-        <span class="rung-name">Debate ${i + 1}: ${opponentName(rung.opponentId)}${crown}${blurb}</span>
+        <span class="rung-name">Debate ${i + 1}: ${opponentName(rung.opponentId)}${crown}${boss}${blurb}</span>
         <span class="rung-diff" title="difficulty">${difficultyStars(i)}</span>
       </div>`;
   }).join('');
@@ -2070,9 +2083,21 @@ function renderView(): void {
     consultantSel = new Set();
     render();
   });
-  app.querySelector<HTMLButtonElement>('#restart')?.addEventListener('click', () => {
+  app.querySelector<HTMLButtonElement>('#restart')?.addEventListener('click', (e) => {
     // Runs now survive reloads, so a stray tap here is the only way to lose one — confirm it.
-    if (!confirm('Abandon this run and start over from debate 1?')) return;
+    // A second tap within a few seconds confirms (in-page, not window.confirm: sandboxed
+    // embeds such as a hosted preview page silently refuse native dialogs).
+    if (Date.now() - abandonArmedAt > ABANDON_CONFIRM_MS) {
+      abandonArmedAt = Date.now();
+      const btn = e.currentTarget as HTMLButtonElement;
+      const label = btn.textContent;
+      btn.textContent = 'Tap again to abandon the run';
+      window.setTimeout(() => {
+        if (btn.isConnected) btn.textContent = label;
+      }, ABANDON_CONFIRM_MS);
+      return;
+    }
+    abandonArmedAt = 0;
     jlog('abandon', { ...jwhere(), bar: Math.round(game.bar) });
     newRun();
   });

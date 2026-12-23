@@ -19,6 +19,8 @@ import {
   POWERUPS,
   REWARDS,
   PERIOD,
+  OPPONENTS,
+  OPPONENT_CARDS,
 } from '../src/data/cards';
 
 // Generates CARDS.md — a phrase-only, playtester-facing catalog of every card,
@@ -122,6 +124,9 @@ ${bullets(POWERUPS)}
 
 ## Reward cards — campaign-only, over-the-top
 ${bullets(REWARDS)}
+
+## Opponent signature cards — each opponent's own voice (only they play these)
+${OPPONENTS.filter((o) => OPPONENT_CARDS[o.id]).map((o) => `### ${o.name}\n${bullets(OPPONENT_CARDS[o.id])}`).join('\n\n')}
 `;
 
 const outPath = join(dirname(fileURLToPath(import.meta.url)), '..', 'CARDS.md');

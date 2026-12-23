@@ -376,6 +376,10 @@ export interface GameState {
    *  Player-only; applied at deck build AFTER `removedCards`, mapping each built card
    *  through its authored upgrade chain (see UPGRADES in cards.ts). */
   upgrades?: Record<string, number>;
+  /** Opponent deck quality for this rung (LadderRung.deckBoost / upgradeSteps): reward cards
+   *  shuffled into the AI's private deck and upgrade tier-steps applied to it at build time. */
+  aiDeckBoost?: number;
+  aiUpgradeSteps?: number;
   /** The player's passive relics for this debate (resolved from ids at createGame).
    *  Player-only, like `playerBonus`. Public passives: the AI plans around them
    *  (unlike the crowd, which stays hidden until resolution). */

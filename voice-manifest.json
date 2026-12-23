@@ -1,8 +1,8 @@
 {
   "generated": "run `npm run genclips` to regenerate — do not edit by hand",
   "voice": "single deadpan moderator/announcer (see gen-clips.ts header for the scoping decision)",
-  "distinctCards": 416,
-  "surfaceForms": 575,
+  "distinctCards": 494,
+  "surfaceForms": 704,
   "clips": [
     {
       "key": "s_i",
@@ -4803,6 +4803,1038 @@
       "conjugation": null,
       "text": "will reform Daylight Saving Time, fix the endings of Game of Thrones, Lost, and How I Met Your Mother in a way that satisfies everyone, and produce a new Star Wars trilogy that everyone agrees is awesome",
       "tier": 2
+    },
+    {
+      "key": "pp_people",
+      "file": "pp_people.mp3",
+      "cardId": "pp_people",
+      "role": "np",
+      "conjugation": null,
+      "text": "The, um, wonderful people of (checks card) this town"
+    },
+    {
+      "key": "pp_opp",
+      "file": "pp_opp.mp3",
+      "cardId": "pp_opp",
+      "role": "np",
+      "conjugation": null,
+      "text": "My opponent, described on card four as \"the bad one,\""
+    },
+    {
+      "key": "pp_heart.3sg",
+      "file": "pp_heart.3sg.mp3",
+      "cardId": "pp_heart",
+      "role": "predicate",
+      "conjugation": "3sg",
+      "text": "is the, um, beating heart of (squints at card) America"
+    },
+    {
+      "key": "pp_heart.pl",
+      "file": "pp_heart.pl.mp3",
+      "cardId": "pp_heart",
+      "role": "predicate",
+      "conjugation": "pl",
+      "text": "are the, um, beating heart of (squints at card) America"
+    },
+    {
+      "key": "pp_heart.1sg",
+      "file": "pp_heart.1sg.mp3",
+      "cardId": "pp_heart",
+      "role": "predicate",
+      "conjugation": "1sg",
+      "text": "am the, um, beating heart of (squints at card) America"
+    },
+    {
+      "key": "pp_promise",
+      "file": "pp_promise.mp3",
+      "cardId": "pp_promise",
+      "role": "predicate",
+      "conjugation": null,
+      "text": "will deliver, um, everything listed on the back of this card"
+    },
+    {
+      "key": "pp_menace.3sg",
+      "file": "pp_menace.3sg.mp3",
+      "cardId": "pp_menace",
+      "role": "predicate",
+      "conjugation": "3sg",
+      "text": "is a menace to, um, [INSERT TOWN NAME HERE]"
+    },
+    {
+      "key": "pp_menace.pl",
+      "file": "pp_menace.pl.mp3",
+      "cardId": "pp_menace",
+      "role": "predicate",
+      "conjugation": "pl",
+      "text": "are a menace to, um, [INSERT TOWN NAME HERE]"
+    },
+    {
+      "key": "pp_menace.1sg",
+      "file": "pp_menace.1sg.mp3",
+      "cardId": "pp_menace",
+      "role": "predicate",
+      "conjugation": "1sg",
+      "text": "am a menace to, um, [INSERT TOWN NAME HERE]"
+    },
+    {
+      "key": "pp_nextcard.3sg",
+      "file": "pp_nextcard.3sg.mp3",
+      "cardId": "pp_nextcard",
+      "role": "predicate",
+      "conjugation": "3sg",
+      "text": "has no idea what is on the next card"
+    },
+    {
+      "key": "pp_nextcard.pl",
+      "file": "pp_nextcard.pl.mp3",
+      "cardId": "pp_nextcard",
+      "role": "predicate",
+      "conjugation": "pl",
+      "text": "have no idea what is on the next card"
+    },
+    {
+      "key": "pp_x_card",
+      "file": "pp_x_card.mp3",
+      "cardId": "pp_x_card",
+      "role": "intensifier",
+      "conjugation": null,
+      "text": "and that's, um, word for word what it says on the card"
+    },
+    {
+      "key": "kb_grandmas",
+      "file": "kb_grandmas.mp3",
+      "cardId": "kb_grandmas",
+      "role": "np",
+      "conjugation": null,
+      "text": "The sweet grandmothers of this district, bless their casseroles,"
+    },
+    {
+      "key": "kb_lips",
+      "file": "kb_lips.mp3",
+      "cardId": "kb_lips",
+      "role": "np",
+      "conjugation": null,
+      "text": "My famous baby-kissing lips"
+    },
+    {
+      "key": "kb_kissed.3sg",
+      "file": "kb_kissed.3sg.mp3",
+      "cardId": "kb_kissed",
+      "role": "predicate",
+      "conjugation": "3sg",
+      "text": "has personally kissed every baby in this district, twice"
+    },
+    {
+      "key": "kb_kissed.pl",
+      "file": "kb_kissed.pl.mp3",
+      "cardId": "kb_kissed",
+      "role": "predicate",
+      "conjugation": "pl",
+      "text": "have personally kissed every baby in this district, twice"
+    },
+    {
+      "key": "kb_pie.3sg",
+      "file": "kb_pie.3sg.mp3",
+      "cardId": "kb_pie",
+      "role": "predicate",
+      "conjugation": "3sg",
+      "text": "deserves a warm hug and a second slice of pie"
+    },
+    {
+      "key": "kb_pie.pl",
+      "file": "kb_pie.pl.mp3",
+      "cardId": "kb_pie",
+      "role": "predicate",
+      "conjugation": "pl",
+      "text": "deserve a warm hug and a second slice of pie"
+    },
+    {
+      "key": "kb_naptime",
+      "file": "kb_naptime.mp3",
+      "cardId": "kb_naptime",
+      "role": "predicate",
+      "conjugation": null,
+      "text": "will make naptime a constitutional right for babies and grandparents alike"
+    },
+    {
+      "key": "kb_burp.3sg",
+      "file": "kb_burp.3sg.mp3",
+      "cardId": "kb_burp",
+      "role": "predicate",
+      "conjugation": "3sg",
+      "text": "has never once burped a baby properly"
+    },
+    {
+      "key": "kb_burp.pl",
+      "file": "kb_burp.pl.mp3",
+      "cardId": "kb_burp",
+      "role": "predicate",
+      "conjugation": "pl",
+      "text": "have never once burped a baby properly"
+    },
+    {
+      "key": "kb_grandma.3sg",
+      "file": "kb_grandma.3sg.mp3",
+      "cardId": "kb_grandma",
+      "role": "predicate",
+      "conjugation": "3sg",
+      "text": "skips Grandma's birthday to attend fundraisers"
+    },
+    {
+      "key": "kb_grandma.pl",
+      "file": "kb_grandma.pl.mp3",
+      "cardId": "kb_grandma",
+      "role": "predicate",
+      "conjugation": "pl",
+      "text": "skip Grandma's birthday to attend fundraisers"
+    },
+    {
+      "key": "kb_x_grandma",
+      "file": "kb_x_grandma.mp3",
+      "cardId": "kb_x_grandma",
+      "role": "intensifier",
+      "conjugation": null,
+      "text": "and my grandmother says so, and she has never been wrong"
+    },
+    {
+      "key": "bh_intellect",
+      "file": "bh_intellect.mp3",
+      "cardId": "bh_intellect",
+      "role": "np",
+      "conjugation": null,
+      "text": "My vast, encyclopedic, and frankly Socratic intellect"
+    },
+    {
+      "key": "bh_opp",
+      "file": "bh_opp.mp3",
+      "cardId": "bh_opp",
+      "role": "np",
+      "conjugation": null,
+      "text": "My opponent, a veritable ignoramus maximus,"
+    },
+    {
+      "key": "bh_plato.3sg",
+      "file": "bh_plato.3sg.mp3",
+      "cardId": "bh_plato",
+      "role": "predicate",
+      "conjugation": "3sg",
+      "text": "has read Plato in the original Latin, which is harder"
+    },
+    {
+      "key": "bh_plato.pl",
+      "file": "bh_plato.pl.mp3",
+      "cardId": "bh_plato",
+      "role": "predicate",
+      "conjugation": "pl",
+      "text": "have read Plato in the original Latin, which is harder"
+    },
+    {
+      "key": "bh_renaissance.3sg",
+      "file": "bh_renaissance.3sg.mp3",
+      "cardId": "bh_renaissance",
+      "role": "predicate",
+      "conjugation": "3sg",
+      "text": "is a Renaissance intellect of the highest echelon, ergo, quid pro quo"
+    },
+    {
+      "key": "bh_renaissance.pl",
+      "file": "bh_renaissance.pl.mp3",
+      "cardId": "bh_renaissance",
+      "role": "predicate",
+      "conjugation": "pl",
+      "text": "are a Renaissance intellect of the highest echelon, ergo, quid pro quo"
+    },
+    {
+      "key": "bh_renaissance.1sg",
+      "file": "bh_renaissance.1sg.mp3",
+      "cardId": "bh_renaissance",
+      "role": "predicate",
+      "conjugation": "1sg",
+      "text": "am a Renaissance intellect of the highest echelon, ergo, quid pro quo"
+    },
+    {
+      "key": "bh_aristotle",
+      "file": "bh_aristotle.mp3",
+      "cardId": "bh_aristotle",
+      "role": "predicate",
+      "conjugation": null,
+      "text": "could teach Aristotle a thing or two about common sense"
+    },
+    {
+      "key": "bh_philistine.3sg",
+      "file": "bh_philistine.3sg.mp3",
+      "cardId": "bh_philistine",
+      "role": "predicate",
+      "conjugation": "3sg",
+      "text": "is a philistine who has never once used the word \"ergo\" correctly"
+    },
+    {
+      "key": "bh_philistine.pl",
+      "file": "bh_philistine.pl.mp3",
+      "cardId": "bh_philistine",
+      "role": "predicate",
+      "conjugation": "pl",
+      "text": "are a philistine who has never once used the word \"ergo\" correctly"
+    },
+    {
+      "key": "bh_philistine.1sg",
+      "file": "bh_philistine.1sg.mp3",
+      "cardId": "bh_philistine",
+      "role": "predicate",
+      "conjugation": "1sg",
+      "text": "am a philistine who has never once used the word \"ergo\" correctly"
+    },
+    {
+      "key": "bh_quinoa.3sg",
+      "file": "bh_quinoa.3sg.mp3",
+      "cardId": "bh_quinoa",
+      "role": "predicate",
+      "conjugation": "3sg",
+      "text": "mispronounces \"quinoa\" and also, I suspect, \"democracy\""
+    },
+    {
+      "key": "bh_quinoa.pl",
+      "file": "bh_quinoa.pl.mp3",
+      "cardId": "bh_quinoa",
+      "role": "predicate",
+      "conjugation": "pl",
+      "text": "mispronounce \"quinoa\" and also, I suspect, \"democracy\""
+    },
+    {
+      "key": "bh_x_qed",
+      "file": "bh_x_qed.mp3",
+      "cardId": "bh_x_qed",
+      "role": "intensifier",
+      "conjugation": null,
+      "text": "and that, as the ancient Romans said, is quod erat demonstrandum"
+    },
+    {
+      "key": "bp_folks",
+      "file": "bp_folks.mp3",
+      "cardId": "bp_folks",
+      "role": "np",
+      "conjugation": null,
+      "text": "The proud folks of the greatest little town in the tri-county area"
+    },
+    {
+      "key": "bp_opp",
+      "file": "bp_opp.mp3",
+      "cardId": "bp_opp",
+      "role": "np",
+      "conjugation": null,
+      "text": "My opponent, who skipped the county fair,"
+    },
+    {
+      "key": "bp_key.3sg",
+      "file": "bp_key.3sg.mp3",
+      "cardId": "bp_key",
+      "role": "predicate",
+      "conjugation": "3sg",
+      "text": "holds the key to the city, and the spare"
+    },
+    {
+      "key": "bp_key.pl",
+      "file": "bp_key.pl.mp3",
+      "cardId": "bp_key",
+      "role": "predicate",
+      "conjugation": "pl",
+      "text": "hold the key to the city, and the spare"
+    },
+    {
+      "key": "bp_diner.3sg",
+      "file": "bp_diner.3sg.mp3",
+      "cardId": "bp_diner",
+      "role": "predicate",
+      "conjugation": "3sg",
+      "text": "deserves a diner that serves breakfast all day and remembers your name"
+    },
+    {
+      "key": "bp_diner.pl",
+      "file": "bp_diner.pl.mp3",
+      "cardId": "bp_diner",
+      "role": "predicate",
+      "conjugation": "pl",
+      "text": "deserve a diner that serves breakfast all day and remembers your name"
+    },
+    {
+      "key": "bp_tapwater",
+      "file": "bp_tapwater.mp3",
+      "cardId": "bp_tapwater",
+      "role": "predicate",
+      "conjugation": null,
+      "text": "will defend the finest tap water in the tri-county area"
+    },
+    {
+      "key": "bp_rival.3sg",
+      "file": "bp_rival.3sg.mp3",
+      "cardId": "bp_rival",
+      "role": "predicate",
+      "conjugation": "3sg",
+      "text": "roots for the rival high school's football team"
+    },
+    {
+      "key": "bp_rival.pl",
+      "file": "bp_rival.pl.mp3",
+      "cardId": "bp_rival",
+      "role": "predicate",
+      "conjugation": "pl",
+      "text": "root for the rival high school's football team"
+    },
+    {
+      "key": "bp_chain.3sg",
+      "file": "bp_chain.3sg.mp3",
+      "cardId": "bp_chain",
+      "role": "predicate",
+      "conjugation": "3sg",
+      "text": "prefers a chain restaurant to the family diner on Main Street"
+    },
+    {
+      "key": "bp_chain.pl",
+      "file": "bp_chain.pl.mp3",
+      "cardId": "bp_chain",
+      "role": "predicate",
+      "conjugation": "pl",
+      "text": "prefer a chain restaurant to the family diner on Main Street"
+    },
+    {
+      "key": "bp_x_home",
+      "file": "bp_x_home.mp3",
+      "cardId": "bp_x_home",
+      "role": "intensifier",
+      "conjugation": null,
+      "text": "and that's how we do it back home"
+    },
+    {
+      "key": "cv_gameplan",
+      "file": "cv_gameplan.mp3",
+      "cardId": "cv_gameplan",
+      "role": "np",
+      "conjugation": null,
+      "text": "My championship-caliber game plan"
+    },
+    {
+      "key": "cv_opp",
+      "file": "cv_opp.mp3",
+      "cardId": "cv_opp",
+      "role": "np",
+      "conjugation": null,
+      "text": "My opponent, a lifelong benchwarmer,"
+    },
+    {
+      "key": "cv_clutch.3sg",
+      "file": "cv_clutch.3sg.mp3",
+      "cardId": "cv_clutch",
+      "role": "predicate",
+      "conjugation": "3sg",
+      "text": "is clutch in the fourth quarter, every quarter"
+    },
+    {
+      "key": "cv_clutch.pl",
+      "file": "cv_clutch.pl.mp3",
+      "cardId": "cv_clutch",
+      "role": "predicate",
+      "conjugation": "pl",
+      "text": "are clutch in the fourth quarter, every quarter"
+    },
+    {
+      "key": "cv_clutch.1sg",
+      "file": "cv_clutch.1sg.mp3",
+      "cardId": "cv_clutch",
+      "role": "predicate",
+      "conjugation": "1sg",
+      "text": "am clutch in the fourth quarter, every quarter"
+    },
+    {
+      "key": "cv_touchdowns",
+      "file": "cv_touchdowns.mp3",
+      "cardId": "cv_touchdowns",
+      "role": "predicate",
+      "conjugation": null,
+      "text": "scored four touchdowns in the homecoming game of life"
+    },
+    {
+      "key": "cv_mvp.3sg",
+      "file": "cv_mvp.3sg.mp3",
+      "cardId": "cv_mvp",
+      "role": "predicate",
+      "conjugation": "3sg",
+      "text": "is the MVP of this great nation, no question"
+    },
+    {
+      "key": "cv_mvp.pl",
+      "file": "cv_mvp.pl.mp3",
+      "cardId": "cv_mvp",
+      "role": "predicate",
+      "conjugation": "pl",
+      "text": "are the MVP of this great nation, no question"
+    },
+    {
+      "key": "cv_mvp.1sg",
+      "file": "cv_mvp.1sg.mp3",
+      "cardId": "cv_mvp",
+      "role": "predicate",
+      "conjugation": "1sg",
+      "text": "am the MVP of this great nation, no question"
+    },
+    {
+      "key": "cv_fumble.3sg",
+      "file": "cv_fumble.3sg.mp3",
+      "cardId": "cv_fumble",
+      "role": "predicate",
+      "conjugation": "3sg",
+      "text": "fumbles the ball on the one-yard line of democracy"
+    },
+    {
+      "key": "cv_fumble.pl",
+      "file": "cv_fumble.pl.mp3",
+      "cardId": "cv_fumble",
+      "role": "predicate",
+      "conjugation": "pl",
+      "text": "fumble the ball on the one-yard line of democracy"
+    },
+    {
+      "key": "cv_trophies.3sg",
+      "file": "cv_trophies.3sg.mp3",
+      "cardId": "cv_trophies",
+      "role": "predicate",
+      "conjugation": "3sg",
+      "text": "has nothing on the shelf but participation trophies"
+    },
+    {
+      "key": "cv_trophies.pl",
+      "file": "cv_trophies.pl.mp3",
+      "cardId": "cv_trophies",
+      "role": "predicate",
+      "conjugation": "pl",
+      "text": "have nothing on the shelf but participation trophies"
+    },
+    {
+      "key": "cv_x_game",
+      "file": "cv_x_game.mp3",
+      "cardId": "cv_x_game",
+      "role": "intensifier",
+      "conjugation": null,
+      "text": "That's game. Hit the showers."
+    },
+    {
+      "key": "sm_opp",
+      "file": "sm_opp.mp3",
+      "cardId": "sm_opp",
+      "role": "np",
+      "conjugation": null,
+      "text": "My opponent, shown here in unflattering slow motion,"
+    },
+    {
+      "key": "sm_plan",
+      "file": "sm_plan.mp3",
+      "cardId": "sm_plan",
+      "role": "np",
+      "conjugation": null,
+      "text": "My plan, filmed in soft focus at golden hour,"
+    },
+    {
+      "key": "sm_cello.3sg",
+      "file": "sm_cello.3sg.mp3",
+      "cardId": "sm_cello",
+      "role": "predicate",
+      "conjugation": "3sg",
+      "text": "votes against puppies (cue the ominous cello)"
+    },
+    {
+      "key": "sm_cello.pl",
+      "file": "sm_cello.pl.mp3",
+      "cardId": "sm_cello",
+      "role": "predicate",
+      "conjugation": "pl",
+      "text": "vote against puppies (cue the ominous cello)"
+    },
+    {
+      "key": "sm_extreme.3sg",
+      "file": "sm_extreme.3sg.mp3",
+      "cardId": "sm_extreme",
+      "role": "predicate",
+      "conjugation": "3sg",
+      "text": "is too extreme for this country, too extreme for your family, too extreme for your dog"
+    },
+    {
+      "key": "sm_extreme.pl",
+      "file": "sm_extreme.pl.mp3",
+      "cardId": "sm_extreme",
+      "role": "predicate",
+      "conjugation": "pl",
+      "text": "are too extreme for this country, too extreme for your family, too extreme for your dog"
+    },
+    {
+      "key": "sm_extreme.1sg",
+      "file": "sm_extreme.1sg.mp3",
+      "cardId": "sm_extreme",
+      "role": "predicate",
+      "conjugation": "1sg",
+      "text": "am too extreme for this country, too extreme for your family, too extreme for your dog"
+    },
+    {
+      "key": "sm_wheat.3sg",
+      "file": "sm_wheat.3sg.mp3",
+      "cardId": "sm_wheat",
+      "role": "predicate",
+      "conjugation": "3sg",
+      "text": "walks slowly through a sunlit wheat field, thinking about you"
+    },
+    {
+      "key": "sm_wheat.pl",
+      "file": "sm_wheat.pl.mp3",
+      "cardId": "sm_wheat",
+      "role": "predicate",
+      "conjugation": "pl",
+      "text": "walk slowly through a sunlit wheat field, thinking about you"
+    },
+    {
+      "key": "sm_morning",
+      "file": "sm_morning.mp3",
+      "cardId": "sm_morning",
+      "role": "predicate",
+      "conjugation": null,
+      "text": "will bring morning back to America, in slow motion, with an acoustic guitar"
+    },
+    {
+      "key": "sm_x_approved",
+      "file": "sm_x_approved.mp3",
+      "cardId": "sm_x_approved",
+      "role": "intensifier",
+      "conjugation": null,
+      "text": "and I approved this message"
+    },
+    {
+      "key": "ms_opp",
+      "file": "ms_opp.mp3",
+      "cardId": "ms_opp",
+      "role": "np",
+      "conjugation": null,
+      "text": "My opponent, bless their heart,"
+    },
+    {
+      "key": "ms_folks",
+      "file": "ms_folks.mp3",
+      "cardId": "ms_folks",
+      "role": "np",
+      "conjugation": null,
+      "text": "Y'all fine folks out here tonight"
+    },
+    {
+      "key": "ms_snake.3sg",
+      "file": "ms_snake.3sg.mp3",
+      "cardId": "ms_snake",
+      "role": "predicate",
+      "conjugation": "3sg",
+      "text": "is lower than a snake's belly in a wagon rut"
+    },
+    {
+      "key": "ms_snake.pl",
+      "file": "ms_snake.pl.mp3",
+      "cardId": "ms_snake",
+      "role": "predicate",
+      "conjugation": "pl",
+      "text": "are lower than a snake's belly in a wagon rut"
+    },
+    {
+      "key": "ms_snake.1sg",
+      "file": "ms_snake.1sg.mp3",
+      "cardId": "ms_snake",
+      "role": "predicate",
+      "conjugation": "1sg",
+      "text": "am lower than a snake's belly in a wagon rut"
+    },
+    {
+      "key": "ms_tea",
+      "file": "ms_tea.mp3",
+      "cardId": "ms_tea",
+      "role": "predicate",
+      "conjugation": null,
+      "text": "wouldn't know sweet tea from a mud puddle"
+    },
+    {
+      "key": "ms_crooked.3sg",
+      "file": "ms_crooked.3sg.mp3",
+      "cardId": "ms_crooked",
+      "role": "predicate",
+      "conjugation": "3sg",
+      "text": "is crookeder than a dog's hind leg, I'm just sayin'"
+    },
+    {
+      "key": "ms_crooked.pl",
+      "file": "ms_crooked.pl.mp3",
+      "cardId": "ms_crooked",
+      "role": "predicate",
+      "conjugation": "pl",
+      "text": "are crookeder than a dog's hind leg, I'm just sayin'"
+    },
+    {
+      "key": "ms_crooked.1sg",
+      "file": "ms_crooked.1sg.mp3",
+      "cardId": "ms_crooked",
+      "role": "predicate",
+      "conjugation": "1sg",
+      "text": "am crookeder than a dog's hind leg, I'm just sayin'"
+    },
+    {
+      "key": "ms_salt.3sg",
+      "file": "ms_salt.3sg.mp3",
+      "cardId": "ms_salt",
+      "role": "predicate",
+      "conjugation": "3sg",
+      "text": "is the salt of the earth and the gravy on the biscuit"
+    },
+    {
+      "key": "ms_salt.pl",
+      "file": "ms_salt.pl.mp3",
+      "cardId": "ms_salt",
+      "role": "predicate",
+      "conjugation": "pl",
+      "text": "are the salt of the earth and the gravy on the biscuit"
+    },
+    {
+      "key": "ms_salt.1sg",
+      "file": "ms_salt.1sg.mp3",
+      "cardId": "ms_salt",
+      "role": "predicate",
+      "conjugation": "1sg",
+      "text": "am the salt of the earth and the gravy on the biscuit"
+    },
+    {
+      "key": "ms_fence",
+      "file": "ms_fence.mp3",
+      "cardId": "ms_fence",
+      "role": "predicate",
+      "conjugation": null,
+      "text": "would drive four hours in a pickup truck just to fix your fence"
+    },
+    {
+      "key": "ms_x_gospel",
+      "file": "ms_x_gospel.mp3",
+      "cardId": "ms_x_gospel",
+      "role": "intensifier",
+      "conjugation": null,
+      "text": "and that's the gospel truth, sugar"
+    },
+    {
+      "key": "vs_opp",
+      "file": "vs_opp.mp3",
+      "cardId": "vs_opp",
+      "role": "np",
+      "conjugation": null,
+      "text": "My opponent, hereinafter referred to as \"the Defendant,\""
+    },
+    {
+      "key": "vs_record",
+      "file": "vs_record.mp3",
+      "cardId": "vs_record",
+      "role": "np",
+      "conjugation": null,
+      "text": "My record, entered into evidence as Exhibit A,"
+    },
+    {
+      "key": "vs_guilty.3sg",
+      "file": "vs_guilty.3sg.mp3",
+      "cardId": "vs_guilty",
+      "role": "predicate",
+      "conjugation": "3sg",
+      "text": "is guilty on all counts, pending an appeal I will personally deny"
+    },
+    {
+      "key": "vs_guilty.pl",
+      "file": "vs_guilty.pl.mp3",
+      "cardId": "vs_guilty",
+      "role": "predicate",
+      "conjugation": "pl",
+      "text": "are guilty on all counts, pending an appeal I will personally deny"
+    },
+    {
+      "key": "vs_guilty.1sg",
+      "file": "vs_guilty.1sg.mp3",
+      "cardId": "vs_guilty",
+      "role": "predicate",
+      "conjugation": "1sg",
+      "text": "am guilty on all counts, pending an appeal I will personally deny"
+    },
+    {
+      "key": "vs_perjury.3sg",
+      "file": "vs_perjury.3sg.mp3",
+      "cardId": "vs_perjury",
+      "role": "predicate",
+      "conjugation": "3sg",
+      "text": "has committed perjury against common decency, in the first degree"
+    },
+    {
+      "key": "vs_perjury.pl",
+      "file": "vs_perjury.pl.mp3",
+      "cardId": "vs_perjury",
+      "role": "predicate",
+      "conjugation": "pl",
+      "text": "have committed perjury against common decency, in the first degree"
+    },
+    {
+      "key": "vs_liable.3sg",
+      "file": "vs_liable.3sg.mp3",
+      "cardId": "vs_liable",
+      "role": "predicate",
+      "conjugation": "3sg",
+      "text": "is liable for damages to the American Dream"
+    },
+    {
+      "key": "vs_liable.pl",
+      "file": "vs_liable.pl.mp3",
+      "cardId": "vs_liable",
+      "role": "predicate",
+      "conjugation": "pl",
+      "text": "are liable for damages to the American Dream"
+    },
+    {
+      "key": "vs_liable.1sg",
+      "file": "vs_liable.1sg.mp3",
+      "cardId": "vs_liable",
+      "role": "predicate",
+      "conjugation": "1sg",
+      "text": "am liable for damages to the American Dream"
+    },
+    {
+      "key": "vs_jury.3sg",
+      "file": "vs_jury.3sg.mp3",
+      "cardId": "vs_jury",
+      "role": "predicate",
+      "conjugation": "3sg",
+      "text": "is the finest jury of peers ever assembled"
+    },
+    {
+      "key": "vs_jury.pl",
+      "file": "vs_jury.pl.mp3",
+      "cardId": "vs_jury",
+      "role": "predicate",
+      "conjugation": "pl",
+      "text": "are the finest jury of peers ever assembled"
+    },
+    {
+      "key": "vs_jury.1sg",
+      "file": "vs_jury.1sg.mp3",
+      "cardId": "vs_jury",
+      "role": "predicate",
+      "conjugation": "1sg",
+      "text": "am the finest jury of peers ever assembled"
+    },
+    {
+      "key": "vs_precedent.3sg",
+      "file": "vs_precedent.3sg.mp3",
+      "cardId": "vs_precedent",
+      "role": "predicate",
+      "conjugation": "3sg",
+      "text": "sets binding precedent in the court of public opinion"
+    },
+    {
+      "key": "vs_precedent.pl",
+      "file": "vs_precedent.pl.mp3",
+      "cardId": "vs_precedent",
+      "role": "predicate",
+      "conjugation": "pl",
+      "text": "set binding precedent in the court of public opinion"
+    },
+    {
+      "key": "vs_x_noquestions",
+      "file": "vs_x_noquestions.mp3",
+      "cardId": "vs_x_noquestions",
+      "role": "intensifier",
+      "conjugation": null,
+      "text": "No further questions, Your Honor."
+    },
+    {
+      "key": "fw_voters",
+      "file": "fw_voters.mp3",
+      "cardId": "fw_voters",
+      "role": "np",
+      "conjugation": null,
+      "text": "The voters, who poll extremely well with me,"
+    },
+    {
+      "key": "fw_opp",
+      "file": "fw_opp.mp3",
+      "cardId": "fw_opp",
+      "role": "np",
+      "conjugation": null,
+      "text": "My opponent, whose favorability is within the margin of error of zero,"
+    },
+    {
+      "key": "fw_focus.3sg",
+      "file": "fw_focus.3sg.mp3",
+      "cardId": "fw_focus",
+      "role": "predicate",
+      "conjugation": "3sg",
+      "text": "tests off the charts with every focus group in America"
+    },
+    {
+      "key": "fw_focus.pl",
+      "file": "fw_focus.pl.mp3",
+      "cardId": "fw_focus",
+      "role": "predicate",
+      "conjugation": "pl",
+      "text": "test off the charts with every focus group in America"
+    },
+    {
+      "key": "fw_approval.3sg",
+      "file": "fw_approval.3sg.mp3",
+      "cardId": "fw_approval",
+      "role": "predicate",
+      "conjugation": "3sg",
+      "text": "has a ninety-nine percent approval rating in my heart"
+    },
+    {
+      "key": "fw_approval.pl",
+      "file": "fw_approval.pl.mp3",
+      "cardId": "fw_approval",
+      "role": "predicate",
+      "conjugation": "pl",
+      "text": "have a ninety-nine percent approval rating in my heart"
+    },
+    {
+      "key": "fw_internal",
+      "file": "fw_internal.mp3",
+      "cardId": "fw_internal",
+      "role": "predicate",
+      "conjugation": null,
+      "text": "would win this debate by double digits, according to my internal polling"
+    },
+    {
+      "key": "fw_pancake.3sg",
+      "file": "fw_pancake.3sg.mp3",
+      "cardId": "fw_pancake",
+      "role": "predicate",
+      "conjugation": "3sg",
+      "text": "flip-flops more often than a pancake at a campaign breakfast"
+    },
+    {
+      "key": "fw_pancake.pl",
+      "file": "fw_pancake.pl.mp3",
+      "cardId": "fw_pancake",
+      "role": "predicate",
+      "conjugation": "pl",
+      "text": "flip-flop more often than a pancake at a campaign breakfast"
+    },
+    {
+      "key": "fw_parking.3sg",
+      "file": "fw_parking.3sg.mp3",
+      "cardId": "fw_parking",
+      "role": "predicate",
+      "conjugation": "3sg",
+      "text": "polls below a parking ticket in every swing county"
+    },
+    {
+      "key": "fw_parking.pl",
+      "file": "fw_parking.pl.mp3",
+      "cardId": "fw_parking",
+      "role": "predicate",
+      "conjugation": "pl",
+      "text": "poll below a parking ticket in every swing county"
+    },
+    {
+      "key": "fw_x_overnights",
+      "file": "fw_x_overnights.mp3",
+      "cardId": "fw_x_overnights",
+      "role": "intensifier",
+      "conjugation": null,
+      "text": "and the overnight numbers agree with me"
+    },
+    {
+      "key": "mg_servant",
+      "file": "mg_servant.mp3",
+      "cardId": "mg_servant",
+      "role": "np",
+      "conjugation": null,
+      "text": "This humble servant of the republic"
+    },
+    {
+      "key": "mg_you",
+      "file": "mg_you.mp3",
+      "cardId": "mg_you",
+      "role": "np",
+      "conjugation": null,
+      "text": "You, the extraordinary people who will decide the future of this nation,"
+    },
+    {
+      "key": "mg_best.3sg",
+      "file": "mg_best.3sg.mp3",
+      "cardId": "mg_best",
+      "role": "predicate",
+      "conjugation": "3sg",
+      "text": "represents the very best of who we are as a people"
+    },
+    {
+      "key": "mg_best.pl",
+      "file": "mg_best.pl.mp3",
+      "cardId": "mg_best",
+      "role": "predicate",
+      "conjugation": "pl",
+      "text": "represent the very best of who we are as a people"
+    },
+    {
+      "key": "mg_dynasty.3sg",
+      "file": "mg_dynasty.3sg.mp3",
+      "cardId": "mg_dynasty",
+      "role": "predicate",
+      "conjugation": "3sg",
+      "text": "carries four generations of public service and a very good jawline"
+    },
+    {
+      "key": "mg_dynasty.pl",
+      "file": "mg_dynasty.pl.mp3",
+      "cardId": "mg_dynasty",
+      "role": "predicate",
+      "conjugation": "pl",
+      "text": "carry four generations of public service and a very good jawline"
+    },
+    {
+      "key": "mg_tomorrow",
+      "file": "mg_tomorrow.mp3",
+      "cardId": "mg_tomorrow",
+      "role": "predicate",
+      "conjugation": null,
+      "text": "will lead this nation into a tomorrow worthy of its people"
+    },
+    {
+      "key": "mg_footnote",
+      "file": "mg_footnote.mp3",
+      "cardId": "mg_footnote",
+      "role": "predicate",
+      "conjugation": null,
+      "text": "will be a footnote in the history of this election"
+    },
+    {
+      "key": "mg_unserious.3sg",
+      "file": "mg_unserious.3sg.mp3",
+      "cardId": "mg_unserious",
+      "role": "predicate",
+      "conjugation": "3sg",
+      "text": "is simply not a serious person, at a time that demands serious people"
+    },
+    {
+      "key": "mg_unserious.pl",
+      "file": "mg_unserious.pl.mp3",
+      "cardId": "mg_unserious",
+      "role": "predicate",
+      "conjugation": "pl",
+      "text": "are simply not a serious person, at a time that demands serious people"
+    },
+    {
+      "key": "mg_unserious.1sg",
+      "file": "mg_unserious.1sg.mp3",
+      "cardId": "mg_unserious",
+      "role": "predicate",
+      "conjugation": "1sg",
+      "text": "am simply not a serious person, at a time that demands serious people"
+    },
+    {
+      "key": "mg_x_goodnight",
+      "file": "mg_x_goodnight.mp3",
+      "cardId": "mg_x_goodnight",
+      "role": "intensifier",
+      "conjugation": null,
+      "text": "Thank you, and good night."
     }
   ]
 }

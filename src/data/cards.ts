@@ -502,36 +502,240 @@ export const TOPICS: Topic[] = [
 // gaffeChance falls up the ladder: opp 1 is a Glass-Joe rookie who flubs often and
 // cracks under any pressure; the boss is unflappable and plays optimally. nervousOf
 // is the opponent's *tell* — what fluster them — for the player to discover.
+// Kissbaby / Vainwright / Mudslinger / Weathervane joined with the tiered ladder (2026-12);
+// their names/blurbs are the tiered-campaign spec's drafts — Daniel's to punch up.
 export const OPPONENTS: Opponent[] = [
   { id: 'pander', name: 'Gov. Patty Pander', pronoun: 'she', style: 'pander', blurb: 'Nervous. Prone to gaffes.', gaffeChance: 0.45, nervousOf: ['attacked', 'pander', 'self_brag'] },
-  { id: 'blowhard', name: 'Senator Blowhard', pronoun: 'he', style: 'brag', blurb: 'Big ego — rattled when shown up.', gaffeChance: 0.25, nervousOf: ['self_brag'] },
-  { id: 'passer', name: 'Mayor Buck Passer', pronoun: 'he', style: 'pander', blurb: 'Slick, but cracks under a hot crowd.', gaffeChance: 0.12, nervousOf: ['pander'] },
+  { id: 'kissbaby', name: 'Alderman Hugh Kissbaby', pronoun: 'he', style: 'pander', blurb: 'Has personally kissed every baby in the district. Twice.', gaffeChance: 0.25, nervousOf: ['pander'] },
+  { id: 'blowhard', name: 'Senator Blowhard', pronoun: 'he', style: 'brag', blurb: 'Big ego — rattled when shown up.', gaffeChance: 0.15, nervousOf: ['self_brag'] },
+  { id: 'passer', name: 'Mayor Buck Passer', pronoun: 'he', style: 'pander', blurb: 'Slick, but cracks under a hot crowd.', gaffeChance: 0.1, nervousOf: ['pander'] },
+  { id: 'vainwright', name: 'Lt. Gov. Chip Vainwright', pronoun: 'he', style: 'brag', blurb: 'Peaked in high school. Will tell you about it.', gaffeChance: 0.15, nervousOf: ['self_brag', 'attacked'] },
   { id: 'smearwell', name: 'Rep. Dirk Smearwell', pronoun: 'he', style: 'attack', blurb: 'Sharp-tongued. Hates being attacked.', gaffeChance: 0.05, nervousOf: ['attacked'] },
-  { id: 'slander', name: 'Justice Vera Slander', pronoun: 'she', style: 'attack', blurb: 'Polished. Rarely slips.', gaffeChance: 0.02 },
+  { id: 'mudslinger', name: 'D.A. Sal Mudslinger', pronoun: 'he', style: 'attack', blurb: "Never met a fact he couldn't allege.", gaffeChance: 0.05, nervousOf: ['attacked'] },
+  { id: 'slander', name: 'Justice Vera Slander', pronoun: 'she', style: 'attack', blurb: 'Polished. Rarely slips.', gaffeChance: 0 },
+  { id: 'weathervane', name: 'Ambassador Fay Weathervane', pronoun: 'she', style: 'pander', blurb: 'Polls before breakfast. Repolls after.', gaffeChance: 0.1, nervousOf: ['pander'] },
   { id: 'grandstand', name: 'Maximilian Q. Grandstand III', pronoun: 'he', style: 'brag', blurb: 'Unflappable. Never makes a mistake.', gaffeChance: 0 },
 ];
 
+/** One rung of the campaign ladder. `deckBoost` = reward cards shuffled into the opponent's
+ *  private deck (style-appropriate, strongest first); `upgradeSteps` = authored upgrade
+ *  tier-steps applied to that deck. Both are the late-ladder difficulty levers — maxExtend
+ *  stays 3–4 (deeper planning measured counterproductive; see the CLAUDE.md balance study). */
+export interface LadderRung {
+  opponentId: string;
+  maxExtend: number;
+  tier: 1 | 2 | 3;
+  deckBoost?: number;
+  upgradeSteps?: number;
+}
+
+/** The three Punch-Out-style tiers the ladder is grouped into on the campaign map. */
+export const TIER_NAMES: Record<LadderRung['tier'], string> = { 1: 'City Hall', 2: 'The Primary', 3: 'The General' };
+
 /**
- * The campaign ladder: a sequence of opponents of rising difficulty. Beat one to
- * earn a reward card and climb to the next; lose and the run ends. `maxExtend`
- * tunes how long/combo-heavy each opponent's statements get.
+ * The campaign ladder: 10 debates in 3 tiers (2026-12 — the 12-rung tiered spec in CLAUDE.md,
+ * minus its two open T3 slots, Vic Torpedo and Sterling Landslide, which have no concept or
+ * art yet; they slot back in as T3 climbs). Each tier runs breather → climb(s) → boss; a new
+ * tier's breather is easier than the last boss. Difficulty: gaffes carry tier 1 and the
+ * breathers, AI deck quality (signature sets + deckBoost/upgradeSteps) carries tiers 2–3.
+ * Tuned with `npx vite-node scripts/sim-balance.mjs expG 100` — re-run after card changes.
  */
-// Difficulty rises on two axes: deeper planning (maxExtend) and fewer gaffes
-// (Opponent.gaffeChance). The boss plans deep and never slips — beating it on the
-// DEFAULT deck should be near-impossible; deck upgrades (later) close the gap.
-// maxExtend tops out at 6: past that the ±35/50 scoring cap flattens it (deeper
-// planning just caps out, no extra edge). The early ramp (3→6) is the real depth
-// lever; the boss's "near-impossible on the default deck" must come from DECK
-// QUALITY (giving top opponents reward-tier cards — see Roadmap), tuned with the
-// deck-building pass. Gaffes (Opponent.gaffeChance) carry the easy/mid difficulty.
-export const LADDER: { opponentId: string; maxExtend: number }[] = [
-  { opponentId: 'pander', maxExtend: 3 },
-  { opponentId: 'blowhard', maxExtend: 4 },
-  { opponentId: 'passer', maxExtend: 5 },
-  { opponentId: 'smearwell', maxExtend: 6 },
-  { opponentId: 'slander', maxExtend: 6 },
-  { opponentId: 'grandstand', maxExtend: 6 }, // final boss
+export const LADDER: LadderRung[] = [
+  // Tier 1 — City Hall
+  { opponentId: 'pander', maxExtend: 3, tier: 1 },
+  { opponentId: 'kissbaby', maxExtend: 3, tier: 1 },
+  { opponentId: 'blowhard', maxExtend: 4, tier: 1 },
+  { opponentId: 'passer', maxExtend: 4, tier: 1 }, // T1 boss
+  // Tier 2 — The Primary
+  { opponentId: 'vainwright', maxExtend: 4, tier: 2 },
+  { opponentId: 'smearwell', maxExtend: 4, tier: 2, deckBoost: 4, upgradeSteps: 2 },
+  { opponentId: 'mudslinger', maxExtend: 4, tier: 2, deckBoost: 4, upgradeSteps: 4 },
+  { opponentId: 'slander', maxExtend: 4, tier: 2, deckBoost: 6, upgradeSteps: 6 }, // T2 boss
+  // Tier 3 — The General
+  { opponentId: 'weathervane', maxExtend: 4, tier: 3, deckBoost: 4, upgradeSteps: 6 },
+  { opponentId: 'grandstand', maxExtend: 4, tier: 3, deckBoost: 2, upgradeSteps: 4 }, // final boss (its signature set is already headliner-tier)
 ];
+
+// --- opponent SIGNATURE cards (2026-12) --------------------------------------
+// Each opponent's own voice, shuffled into ITS private deck only — never in ALL, the shared
+// pool, REWARDS or the player's starting deck (a Hot Mic steal is the one way a player gets
+// to play one). Registers follow the voice bible summarized in CLAUDE.md (OPPONENT_VOICES.md
+// is local-only): every set covers all three intents (brag / pander / attack), predicates
+// read after ANY subject (no baked gendered pronouns), and each opponent gets ONE private
+// signature finisher. Gaffe-prone opponents (Patty, Kissbaby, Vainwright, Weathervane) carry
+// an insult that doubles as an in-voice self-own when the gaffe objective plays it on "I".
+// Stats follow the punch scale: ±3 vivid signature tier; the T2 boss gets one ±4; the final
+// boss is reward-tier (±4, ceiling 4) throughout. All text is a DRAFT for Daniel to punch up.
+const smear = (c: Card): Card => ({ ...c, topics: [...new Set([...(c.topics ?? []), 'jackass', 'opponent'])] });
+const fin = (id: string, text: string, factor: number): Card => ({ id, role: 'intensifier', text, factor });
+
+export const OPPONENT_CARDS: Record<string, Card[]> = {
+  // Gov. Patty Pander — reads straight off her note cards ("um", stage directions, blanks).
+  pander: [
+    NP('pp_people', 'The, um, wonderful people of (checks card) this town', 'audience', 2, { number: 'plural', topics: ['pander'], intensity: 1.3 }),
+    NP('pp_opp', 'My opponent, described on card four as "the bad one,"', 'opponent', -2, { intensity: 1.3 }),
+    pc('pp_heart', 'be', 'the, um, beating heart of (squints at card) America', 3, { topics: ['pander'] }),
+    pi('pp_promise', 'will deliver, um, everything listed on the back of this card', 3, { topics: ['pander'] }),
+    smear(pc('pp_menace', 'be', 'a menace to, um, [INSERT TOWN NAME HERE]', -3)),
+    smear(pc('pp_nextcard', 'have', 'no idea what is on the next card', -2)),
+    fin('pp_x_card', "and that's, um, word for word what it says on the card", 1.4),
+  ],
+  // Alderman Hugh Kissbaby — babies, grandmothers and casseroles (wholesome, never creepy).
+  kissbaby: [
+    NP('kb_grandmas', 'The sweet grandmothers of this district, bless their casseroles,', 'audience', 2, { number: 'plural', topics: ['pander'], intensity: 1.3 }),
+    NP('kb_lips', 'My famous baby-kissing lips', 'self', 1, { number: 'plural', intensity: 1.3, animate: false }),
+    pc('kb_kissed', 'have', 'personally kissed every baby in this district, twice', 3, { topics: ['children'] }),
+    pc('kb_pie', 'deserve', 'a warm hug and a second slice of pie', 3, { topics: ['pander'] }),
+    pi('kb_naptime', 'will make naptime a constitutional right for babies and grandparents alike', 3, { topics: ['children', 'freedom'] }),
+    smear(pc('kb_burp', 'have', 'never once burped a baby properly', -3, { topics: ['children'] })),
+    smear(pc('kb_grandma', 'skip', "Grandma's birthday to attend fundraisers", -3)),
+    fin('kb_x_grandma', 'and my grandmother says so, and she has never been wrong', 1.4),
+  ],
+  // Senator Blowhard — faux-erudite: wrong Latin, misattributed classics, "ergo".
+  blowhard: [
+    NP('bh_intellect', 'My vast, encyclopedic, and frankly Socratic intellect', 'self', 1, { intensity: 1.3, animate: false }),
+    NP('bh_opp', 'My opponent, a veritable ignoramus maximus,', 'opponent', -2, { intensity: 1.3 }),
+    pc('bh_plato', 'have', 'read Plato in the original Latin, which is harder', 3),
+    pc('bh_renaissance', 'be', 'a Renaissance intellect of the highest echelon, ergo, quid pro quo', 3),
+    pi('bh_aristotle', 'could teach Aristotle a thing or two about common sense', 3, { topics: ['pander'] }),
+    smear(pc('bh_philistine', 'be', 'a philistine who has never once used the word "ergo" correctly', -3)),
+    smear(pc('bh_quinoa', 'mispronounce', '"quinoa" and also, I suspect, "democracy"', -3, { topics: ['freedom'] })),
+    fin('bh_x_qed', 'and that, as the ancient Romans said, is quod erat demonstrandum', 1.4),
+  ],
+  // Mayor Buck Passer — hometown booster: diners, county fairs, the tri-county area.
+  passer: [
+    NP('bp_folks', 'The proud folks of the greatest little town in the tri-county area', 'audience', 2, { number: 'plural', topics: ['pander'], intensity: 1.3 }),
+    NP('bp_opp', 'My opponent, who skipped the county fair,', 'opponent', -2, { intensity: 1.3 }),
+    pc('bp_key', 'hold', 'the key to the city, and the spare', 3),
+    pc('bp_diner', 'deserve', 'a diner that serves breakfast all day and remembers your name', 3, { topics: ['pander'] }),
+    pi('bp_tapwater', 'will defend the finest tap water in the tri-county area', 3, { topics: ['pander'] }),
+    smear(pc('bp_rival', 'root', "for the rival high school's football team", -3)),
+    smear(pc('bp_chain', 'prefer', 'a chain restaurant to the family diner on Main Street', -3, { topics: ['economy'] })),
+    fin('bp_x_home', "and that's how we do it back home", 1.4),
+  ],
+  // Lt. Gov. Chip Vainwright — sports metaphors, all of them from one homecoming game.
+  vainwright: [
+    NP('cv_gameplan', 'My championship-caliber game plan', 'self', 1, { intensity: 1.3, animate: false }),
+    NP('cv_opp', 'My opponent, a lifelong benchwarmer,', 'opponent', -2, { intensity: 1.3 }),
+    pc('cv_clutch', 'be', 'clutch in the fourth quarter, every quarter', 3),
+    pi('cv_touchdowns', 'scored four touchdowns in the homecoming game of life', 3),
+    pc('cv_mvp', 'be', 'the MVP of this great nation, no question', 3, { topics: ['pander'] }),
+    smear(pc('cv_fumble', 'fumble', 'the ball on the one-yard line of democracy', -3, { topics: ['freedom'] })),
+    smear(pc('cv_trophies', 'have', 'nothing on the shelf but participation trophies', -3)),
+    fin('cv_x_game', "That's game. Hit the showers.", 1.4),
+  ],
+  // Rep. Dirk Smearwell — campaign-ad copy in every genre: ominous cello, soft focus, wheat.
+  smearwell: [
+    NP('sm_opp', 'My opponent, shown here in unflattering slow motion,', 'opponent', -2, { intensity: 1.3 }),
+    NP('sm_plan', 'My plan, filmed in soft focus at golden hour,', 'self', 1, { intensity: 1.3, animate: false }),
+    smear(pc('sm_cello', 'vote', 'against puppies (cue the ominous cello)', -3)),
+    smear(pc('sm_extreme', 'be', 'too extreme for this country, too extreme for your family, too extreme for your dog', -3)),
+    pc('sm_wheat', 'walk', 'slowly through a sunlit wheat field, thinking about you', 3, { topics: ['pander'] }),
+    pi('sm_morning', 'will bring morning back to America, in slow motion, with an acoustic guitar', 3, { topics: ['pander'] }),
+    fin('sm_x_approved', 'and I approved this message', 1.5),
+  ],
+  // D.A. Sal Mudslinger — Southern drawl (the voice-bible model): similes and sugar.
+  mudslinger: [
+    NP('ms_opp', 'My opponent, bless their heart,', 'opponent', -2, { intensity: 1.3 }),
+    NP('ms_folks', "Y'all fine folks out here tonight", 'audience', 2, { person: 2, number: 'plural', topics: ['pander'], intensity: 1.3 }),
+    smear(pc('ms_snake', 'be', "lower than a snake's belly in a wagon rut", -3)),
+    smear(pi('ms_tea', "wouldn't know sweet tea from a mud puddle", -3)),
+    smear(pc('ms_crooked', 'be', "crookeder than a dog's hind leg, I'm just sayin'", -3)),
+    pc('ms_salt', 'be', 'the salt of the earth and the gravy on the biscuit', 3, { topics: ['pander'] }),
+    pi('ms_fence', 'would drive four hours in a pickup truck just to fix your fence', 3),
+    fin('ms_x_gospel', "and that's the gospel truth, sugar", 1.5),
+  ],
+  // Justice Vera Slander — legalese: exhibits, counts, precedent, "the record will reflect".
+  slander: [
+    NP('vs_opp', 'My opponent, hereinafter referred to as "the Defendant,"', 'opponent', -2, { intensity: 1.6, ceiling: 3 }),
+    NP('vs_record', 'My record, entered into evidence as Exhibit A,', 'self', 1, { intensity: 1.3, animate: false }),
+    smear(pc('vs_guilty', 'be', 'guilty on all counts, pending an appeal I will personally deny', -3)),
+    smear(pc('vs_perjury', 'have', 'committed perjury against common decency, in the first degree', -4, { ceiling: 4 })),
+    smear(pc('vs_liable', 'be', 'liable for damages to the American Dream', -3, { topics: ['economy'] })),
+    pc('vs_jury', 'be', 'the finest jury of peers ever assembled', 3, { topics: ['pander'] }),
+    pc('vs_precedent', 'set', 'binding precedent in the court of public opinion', 3),
+    fin('vs_x_noquestions', 'No further questions, Your Honor.', 1.5),
+  ],
+  // Ambassador Fay Weathervane — polls and focus groups, crosstabs and margins of error.
+  weathervane: [
+    NP('fw_voters', 'The voters, who poll extremely well with me,', 'audience', 2, { number: 'plural', topics: ['pander'], intensity: 1.3 }),
+    NP('fw_opp', 'My opponent, whose favorability is within the margin of error of zero,', 'opponent', -2, { intensity: 1.3 }),
+    pc('fw_focus', 'test', 'off the charts with every focus group in America', 3),
+    pc('fw_approval', 'have', 'a ninety-nine percent approval rating in my heart', 3, { topics: ['pander'] }),
+    pi('fw_internal', 'would win this debate by double digits, according to my internal polling', 3),
+    smear(pc('fw_pancake', 'flip-flop', 'more often than a pancake at a campaign breakfast', -3)),
+    smear(pc('fw_parking', 'poll', 'below a parking ticket in every swing county', -3)),
+    fin('fw_x_overnights', 'and the overnight numbers agree with me', 1.5),
+  ],
+  // Maximilian Q. Grandstand III — perfected political speech: total command, dismissal not
+  // mockery, crowd-anointing praise, the dynasty as garnish. Reward-tier stats throughout.
+  grandstand: [
+    NP('mg_servant', 'This humble servant of the republic', 'self', 1, { intensity: 1.6, ceiling: 3 }),
+    NP('mg_you', 'You, the extraordinary people who will decide the future of this nation,', 'audience', 2, { person: 2, number: 'plural', topics: ['pander'], intensity: 1.6, ceiling: 3 }),
+    pc('mg_best', 'represent', 'the very best of who we are as a people', 3, { topics: ['pander'], ceiling: 4 }),
+    pc('mg_dynasty', 'carry', 'four generations of public service and a very good jawline', 3, { ceiling: 4 }),
+    pi('mg_tomorrow', 'will lead this nation into a tomorrow worthy of its people', 3, { topics: ['pander'], ceiling: 4 }),
+    smear(pi('mg_footnote', 'will be a footnote in the history of this election', -3, { ceiling: 4 })),
+    smear(pc('mg_unserious', 'be', 'simply not a serious person, at a time that demands serious people', -3, { ceiling: 4 })),
+    fin('mg_x_goodnight', 'Thank you, and good night.', 1.5),
+  ],
+};
+export const OPPONENT_CARD_DEFS: Card[] = Object.values(OPPONENT_CARDS).flat();
+
+/** Per-opponent question-card banter (cocky = they're ahead, worried = behind). Falls back to
+ *  the generic lines in ui/main.ts for anyone missing. Drafts, same register as their cards. */
+export const OPPONENT_BANTER: Record<string, { cocky: string[]; even: string[]; worried: string[] }> = {
+  pander: {
+    cocky: ['It says here I’m winning. Um, yay!', 'Card six says: smile and wave.'],
+    even: ['Okay. Okay. Which card was this one?', 'Um, I definitely rehearsed this.'],
+    worried: ['Who shuffled my note cards?!', 'There was supposed to be a card for this.'],
+  },
+  kissbaby: {
+    cocky: ['Somebody hand me a baby. I’m feeling generous.', 'Grandma always said I’d go far.'],
+    even: ['Time to kiss some babies. Figuratively. Mostly.', 'Every vote is somebody’s grandbaby.'],
+    worried: ['Nobody tell my grandmother about this.', 'I need a casserole and a hug.'],
+  },
+  blowhard: {
+    cocky: ['Veni, vidi, vici, as I so often say.', 'Ergo, I am winning. Q.E.D.'],
+    even: ['A worthy sparring partner. Almost Socratic.', 'Time to quote someone ancient. Incorrectly.'],
+    worried: ['This is a Pyrrhic setback, nothing more.', 'Et tu, audience?'],
+  },
+  passer: {
+    cocky: ['The tri-county area loves me, folks.', 'Pie’s on me at the diner after this.'],
+    even: ['Let’s do this the hometown way.', 'Time to talk about the county fair.'],
+    worried: ['This never happens back home.', 'Somebody call the Rotary Club.'],
+  },
+  vainwright: {
+    cocky: ['Scoreboard, baby. Check the scoreboard.', 'Just like homecoming, senior year.'],
+    even: ['Fourth quarter. This is where legends are made.', 'Huddle up, Chip. Run the play.'],
+    worried: ['I’ve been sacked. Getting up slow.', 'Coach would be so disappointed.'],
+  },
+  smearwell: {
+    cocky: ['Cue the triumphant music.', 'This is going straight into my next ad.'],
+    even: ['Roll the grainy footage.', 'Time for some ominous narration.'],
+    worried: ['We can fix this in the edit.', 'Get me a softer camera filter.'],
+  },
+  mudslinger: {
+    cocky: ['Well butter my biscuit, this is easy.', 'Bless your heart for tryin’, darlin’.'],
+    even: ['Time to sling a little mud, y’all.', 'Hotter than a two-dollar pistol up here.'],
+    worried: ['Well, I’ll be a monkey’s uncle.', 'This is stickier than molasses in January.'],
+  },
+  slander: {
+    cocky: ['Let the record show I am ahead.', 'The prosecution rests. Comfortably.'],
+    even: ['Approach the bench, counselor.', 'Objection noted. And overruled.'],
+    worried: ['I move to strike that entire statement.', 'I’m requesting a recess.'],
+  },
+  weathervane: {
+    cocky: ['The overnights are looking gorgeous.', 'Up nine points among people in this room.'],
+    even: ['Statistical dead heat. Recalibrating.', 'Let me check what I believe today.'],
+    worried: ['Get me a new focus group. Now.', 'These crosstabs are a crime scene.'],
+  },
+  grandstand: {
+    cocky: ['As expected.', 'They will write books about tonight. About me.'],
+    even: ['A fine effort. It will not be enough.', 'Let us give the people a moment to remember.'],
+    worried: ['Interesting. It changes nothing.', 'History has been patient with me before.'],
+  },
+};
 
 // Crowds with a HIDDEN taste — the player must read the room from reactions.
 export const CROWDS: Crowd[] = [
@@ -1081,6 +1285,7 @@ export function findDef(baseId: string): Card | undefined {
   return (
     ALL.find((c) => c.id === baseId) ??
     UPGRADE_DEFS.find((c) => c.id === baseId) ??
+    OPPONENT_CARD_DEFS.find((c) => c.id === baseId) ??
     (baseId === UNDER_OATH.id ? UNDER_OATH : undefined)
   );
 }

@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import type { Card } from '../src/engine/types';
 import { predicateText, modifierText, cardLabel } from '../src/engine/morphology';
-import { ALL, UPGRADE_DEFS } from '../src/data/cards';
+import { ALL, UPGRADE_DEFS, OPPONENT_CARD_DEFS } from '../src/data/cards';
 
 // Generates voice-manifest.json — every RENDERABLE "surface form" (speakable text) of every
 // card, with a stable filename key, so voice clips can be recorded per-CHUNK (never per-statement;
@@ -69,7 +69,7 @@ function surfaceForms(c: Card): { conjugation: Conjugation; text: string }[] {
   return forms;
 }
 
-const cards: Card[] = [...ALL, ...UPGRADE_DEFS];
+const cards: Card[] = [...ALL, ...UPGRADE_DEFS, ...OPPONENT_CARD_DEFS]; // opponent signature sets live outside ALL too
 // (INCLUDE_SPECIAL hook left for PERIOD/UNDER_OATH; import + push them here if ever needed.)
 
 const clips: ClipEntry[] = [];
@@ -84,9 +84,9 @@ for (const c of cards) {
 
 // --- self-checks: fail loud if the deck shape drifts from the documented counts ---
 const distinctCards = new Set(clips.map((e) => e.cardId)).size;
-const expectedDistinct = ALL.length + UPGRADE_DEFS.length; // 278 + 153 = 431 today
+const expectedDistinct = ALL.length + UPGRADE_DEFS.length + OPPONENT_CARD_DEFS.length; // 278 + 153 = 431 today
 if (distinctCards !== expectedDistinct)
-  throw new Error(`distinct card count ${distinctCards} !== ALL(${ALL.length})+UPGRADE_DEFS(${UPGRADE_DEFS.length})=${expectedDistinct}`);
+  throw new Error(`distinct card count ${distinctCards} !== ALL(${ALL.length})+UPGRADE_DEFS(${UPGRADE_DEFS.length})+OPPONENT_CARD_DEFS(${OPPONENT_CARD_DEFS.length})=${expectedDistinct}`);
 // Surface forms should sit near ~560 (CLAUDE.md); assert the two-form logic is actually firing
 // rather than checking a brittle exact number — a hard floor of "more forms than cards" catches a
 // silently-broken twoForm() (which would collapse everything to 1:1).

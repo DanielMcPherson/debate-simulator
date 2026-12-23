@@ -356,7 +356,16 @@ Soundbite can't reintroduce the cap-bypass. New shared finishers (`x_brave`/`x_t
 `x_oughtto`) + premium private ones (`r_x_science`/`r_x_polls`) added to INTENSIFIERS/REWARDS.
 
 ## Campaign run (lives in ui/main.ts, not the engine)
-`LADDER` (cards.ts) = 6 opponents of rising `maxExtend`. Win → pick 1 of 3 `REWARDS` (exclusive,
+`LADDER` (cards.ts) = **10 rungs in 3 tiers** (2026-12; `LadderRung {opponentId, maxExtend, tier,
+deckBoost?, upgradeSteps?}`, `TIER_NAMES` City Hall / The Primary / The General) — the tiered spec
+below minus its two open T3 slots (Vic Torpedo, Sterling Landslide: no concept or art yet; they
+slot back in as T3 climbs). `deckBoost`/`upgradeSteps` → `createGame({aiDeckBoost, aiUpgradeSteps})`
+→ dealRound shuffles that many style-appropriate REWARDS into the AI deck and spends that many
+upgrade tier-steps on it (greedy, deterministic). Tuned with `sim-balance.mjs expG` (N=100, ext-4
+progression proxy): 97/97/88/77 · 88/80/72/62 · 72/42% — the final is ~42% by design. Waypoints for
+10 rungs: consultant before debates 3/5/8/10 (picks 1/2/2/3), endorsement after debate 4
+(`RELIC_RUNGS={3}`), Under Oath after debate 8 (`UNDER_OATH_RUNG=7`). `SAVE_VERSION` 2 (a v1
+save's rung index means a different opponent). Win → pick 1 of 3 `REWARDS` (exclusive, Win → pick 1 of 3 `REWARDS` (exclusive,
 stronger: ±4 predicates + intensity-1.6 subjects; never in starting decks) → added to `run.bonus`
 → carried via `createGame({playerBonus})` → shuffled into the player's deck. Lose/tie → run
 resets to default deck. UI state: `run`, `runScreen` ('tutorial'|'map'|'reward'|'victory'|'defeat'),
@@ -851,6 +860,14 @@ playtest-watch: rambling is a north-star limiter), Push Pollster (knowsCrowd), F
 starting-decks item), a second waypoint (keep pick counts uniform — tune-for-temptation), and the
 12-rung re-point (`RELIC_RUNGS` → tier breathers).
 
+**DONE (2026-12, first draft) — opponent signature cards.** `OPPONENT_CARDS` (cards.ts) holds 7–8
+cards per opponent in the registers below (all three intents, one signature finisher, insults that
+double as in-voice self-owns for the gaffe-prone); `OPPONENT_CARD_DEFS` stays out of ALL (findDef
+fallback; leak-guarded in tests/ladder.test.ts; walked by gen-catalog/gen-clips). `buildPrivateDeck(style,
+opponentId)`: signature predicates ×2 + its NPs/finisher, the style's generic SIG ×1, the second
+archetype's generic SIG dropped. Per-opponent question banter in `OPPONENT_BANTER`. Written from this
+file's summary because OPPONENT_VOICES.md is local-only — Daniel should prune/replace them against his
+style guides. Voice clips for them are NOT generated yet (missing clips skip silently).
 **P2 · medium — OPPONENT-SPECIFIC signature cards (design idea 2026-07-06; VOICE-BIBLE DESIGN PASS
 DONE 2026-07-06 — see `OPPONENT_VOICES.md`, local-only + gitignored like the other authoring docs).**
 Today every speaker draws from the same lexicon, so characters don't *sound* distinct. Give each
