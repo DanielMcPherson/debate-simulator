@@ -359,7 +359,10 @@ Soundbite can't reintroduce the cap-bypass. New shared finishers (`x_brave`/`x_t
 `LADDER` (cards.ts) = **10 rungs in 3 tiers** (2026-12; `LadderRung {opponentId, maxExtend, tier,
 deckBoost?, upgradeSteps?}`, `TIER_NAMES` City Hall / The Primary / The General) — the tiered spec
 below minus its two open T3 slots (Vic Torpedo, Sterling Landslide: no concept or art yet; they
-slot back in as T3 climbs). `deckBoost`/`upgradeSteps` → `createGame({aiDeckBoost, aiUpgradeSteps})`
+slot back in as T3 climbs). **Daniel, 2026-12-23: Vic Torpedo is DROPPED** (any line in his voice
+read as threatening, not something a crowd would cheer). Recorded voice acting moved way down the
+priority list (too hard and premature). The main goal is a full playable roster where each
+opponent has its own personality; a rung-11 opponent stays open (Landslide needs a concept first). `deckBoost`/`upgradeSteps` → `createGame({aiDeckBoost, aiUpgradeSteps})`
 → dealRound shuffles that many style-appropriate REWARDS into the AI deck and spends that many
 upgrade tier-steps on it (greedy, deterministic). Tuned with `sim-balance.mjs expG` (N=100, ext-4
 progression proxy): 97/97/88/77 · 88/80/72/62 · 72/42% — the final is ~42% by design. Waypoints for
