@@ -775,6 +775,8 @@ button.ghost.danger:hover:not(:disabled) { color:#ffb3b3; border-color:var(--the
 .rung.current { border-color:var(--gold); background:#2a2616; box-shadow:0 0 10px rgba(232,192,105,.35); }
 .rung.current .rung-name { font-weight:700; color:var(--gold); }
 .rung.locked { opacity:.45; }
+.modal .rung button.rung-jump { width:auto; margin-top:0; font-family:var(--label); font-size:11px; letter-spacing:1px; text-transform:uppercase; padding:6px 10px; min-height:32px; border-radius:6px; cursor:pointer; color:#1a1408; background:var(--gold); border:1px solid var(--gold-deep); }
+.rung.locked:has(.rung-jump) { opacity:.75; }
 
 /* --- onboarding / how-to-play --- */
 .howto { margin-top:16px; padding:16px 18px; border:1px solid var(--line); border-radius:8px; background:var(--panel-2); }

@@ -66,6 +66,25 @@ function freshRun() {
 let run = freshRun(); // rung + earned cards + candidate + cuts + upgrades + relics + this run's lines
 type RunScreen = 'tutorial' | 'select' | 'map' | 'result' | 'reward' | 'awardhint' | 'consultant' | 'upgradereveal' | 'defeat' | 'victory';
 let runScreen: RunScreen | null = null;
+// TEMPORARY test cheat (Daniel, 2026-12-24): unlock every rung on the campaign map so any
+// opponent can be tried without climbing the ladder. Toggled from the map (persisted in
+// localStorage) or by opening the page with #unlock. Remove before a public release.
+const UNLOCK_KEY = 'mokp.unlockAll';
+let unlockAll = (() => {
+  try {
+    return localStorage.getItem(UNLOCK_KEY) === '1' || location.hash === '#unlock';
+  } catch {
+    return location.hash === '#unlock';
+  }
+})();
+function setUnlockAll(on: boolean): void {
+  unlockAll = on;
+  try {
+    localStorage.setItem(UNLOCK_KEY, on ? '1' : '0');
+  } catch {
+    /* no storage — stays on for this visit only */
+  }
+}
 let abandonArmedAt = 0; // "Abandon Run" needs a second tap within ABANDON_CONFIRM_MS
 const ABANDON_CONFIRM_MS = 4000;
 let awardHintSeen = false; // one-time-ever: after the FIRST card award, teach the player to hunt for more
@@ -181,6 +200,24 @@ function startDebate(): GameState {
 }
 
 let game = startDebate();
+
+/** Test unlock: move the run to any rung. A jump forward tops the deck up to about the reward
+ *  count a real climb would have earned by then (~1.5 per win, the sim-balance player model),
+ *  so a late opponent is judged against a plausible deck rather than the starting one. */
+function jumpToRung(i: number): void {
+  if (!unlockAll || !LADDER[i]) return;
+  run.rung = i;
+  const target = Math.round(i * 1.5);
+  const owned = new Set(run.bonus.map((c) => c.id));
+  const pool = REWARDS.filter((c) => !owned.has(c.id) && c.role !== 'powerup');
+  while (run.bonus.length < target && pool.length) run.bonus.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+  consultant = null;
+  consultantSel = new Set();
+  jlog('note', { text: `test unlock: jumped to debate ${i + 1}`, ...jwhere() });
+  game = startDebate();
+  runScreen = 'map';
+  render();
+}
 
 function newRun(): void {
   run = freshRun();
@@ -1337,12 +1374,13 @@ function ladderHtml(): string {
     const icon = status === 'done' ? '✓' : status === 'current' ? '▶' : '🔒';
     const crown = i === LADDER.length - 1 ? ' 👑' : '';
     // Hide the character read for opponents you haven't reached yet (a little mystery).
-    const blurb = status === 'locked' ? '' : `<span class="rung-blurb">${opponentBlurb(rung.opponentId)}</span>`;
+    const blurb = status === 'locked' && !unlockAll ? '' : `<span class="rung-blurb">${opponentBlurb(rung.opponentId)}</span>`;
+    const jump = unlockAll && i !== run.rung ? `<button class="rung-jump" data-jump="${i}">Play</button>` : '';
     const boss = i < LADDER.length - 1 && LADDER[i + 1].tier !== rung.tier ? ' <span class="rung-boss">BOSS</span>' : '';
     return `${header}<div class="rung ${status}">
         <span class="rung-icon">${icon}</span>
         <span class="rung-name">Debate ${i + 1}: ${opponentName(rung.opponentId)}${crown}${boss}${blurb}</span>
-        <span class="rung-diff" title="difficulty">${difficultyStars(i)}</span>
+        <span class="rung-diff" title="difficulty">${difficultyStars(i)}</span>${jump}
       </div>`;
   }).join('');
 }
@@ -1404,6 +1442,7 @@ function runModalHtml(): string {
       <div class="ladder">${ladderHtml()}</div>
       <button class="action" id="beginDebate">Begin Debate ${run.rung + 1}: ${opponentName(LADDER[run.rung].opponentId)} ▶</button>
       ${loadHall().length ? '<button class="ghost" id="hallOpen">🏆 Hall of Fame</button>' : ''}
+      <button class="ghost" id="unlockToggle">${unlockAll ? '🔒 Turn off test unlock' : '🔓 Test: unlock every debate'}</button>
     </div></div>`;
   }
   if (runScreen === 'reward') {
@@ -2121,6 +2160,13 @@ function renderView(): void {
   );
   app.querySelector<HTMLButtonElement>('#hallOpen')?.addEventListener('click', openHall);
   app.querySelector<HTMLButtonElement>('#appeal')?.addEventListener('click', doAppeal);
+  app.querySelector<HTMLButtonElement>('#unlockToggle')?.addEventListener('click', () => {
+    setUnlockAll(!unlockAll);
+    render();
+  });
+  app.querySelectorAll<HTMLButtonElement>('[data-jump]').forEach((b) =>
+    b.addEventListener('click', () => jumpToRung(Number(b.dataset.jump))),
+  );
   app.querySelector<HTMLButtonElement>('#beginDebate')?.addEventListener('click', () => {
     runScreen = null; // dismiss the map and step onto the debate stage
     jlog('debate', {
