@@ -3,7 +3,7 @@
 // self-raise / attack-one / attack-all choices across a debate make real decisions, or does
 // one simple policy flatly win?
 //
-//   node scripts/sim-fourway.mjs [all|A|B|C|D] [games]
+//   node scripts/sim-fourway.mjs [all|A|B|C|D|E|F|G|H] [games]   (data: scripts/fourway-data.mjs)
 //
 // Model (the CLAUDE.md design-pass rules, nothing more):
 // - Player + 3 bot rivals, independent approval bars starting at START (35%), clamped 0..100.
