@@ -16,8 +16,14 @@
 import { createGame, applyMove, nextQuestion, bestTypoJam } from '../src/engine/game';
 import { aiTurn, plan } from '../src/engine/ai';
 import { canAppend } from '../src/engine/grammar';
-import { LADDER, REWARDS, UPGRADES, resolveTier, findDef } from '../src/data/cards';
+import { LADDER, REWARDS, UPGRADES, resolveTier, findDef, OPPONENT_CARDS, PERIOD } from '../src/data/cards';
+
+// Every opponent-signature card id (incl. any upgraded tier) — for the sig-share metric.
+const SIG_IDS = new Set();
+for (const set of Object.values(OPPONENT_CARDS)) for (const c of set) { let id = c.id; while (id && !SIG_IDS.has(id)) { SIG_IDS.add(id); id = UPGRADES[id]?.id; } }
 import { buildPrivateDeck, makeRng, shuffle, refill } from '../src/engine/deck';
+import { dominantCategory } from '../src/engine/scoring';
+import { writeFileSync } from 'node:fs';
 
 // ---------- player proxy: same planner as the AI, driven for the player side ----------
 function playerMove(state, opts) {
@@ -111,8 +117,8 @@ function runDebate(cfg) {
     playerBonus: cfg.bonus ?? [],
     upgrades: cfg.upgrades,
     // expG: the real ladder's engine-side opponent deck quality (LadderRung.deckBoost/upgradeSteps).
-    aiDeckBoost: cfg.ladderDeck ? rung?.deckBoost : undefined,
-    aiUpgradeSteps: cfg.ladderDeck ? rung?.upgradeSteps : undefined,
+    aiDeckBoost: cfg.ladderDeck ? (BOOST[cfg.rung]?.b ?? rung?.deckBoost) : undefined,
+    aiUpgradeSteps: cfg.ladderDeck ? (BOOST[cfg.rung]?.u ?? rung?.upgradeSteps) : undefined,
   });
   // Proposed-opponent override: CLONE the opponent def (never mutate the shared OPPENENTS
   // entry) so a hypothetical gaffeChance can be simulated without touching cards.ts.
@@ -125,11 +131,12 @@ function runDebate(cfg) {
     if (state.awaitingNext) { nextQuestion(state); continue; }
     const move =
       state.turn === 'ai'
-        ? aiTurn(state, { maxExtend: cfg.aiExtend ?? rung?.maxExtend })
+        ? aiTurn(state, { maxExtend: cfg.aiExtend ?? rung?.maxExtend, voiceBonus: VB })
         : playerMove(state, { maxExtend: cfg.playerExtend });
     applyMove(state, move);
   }
   const resolves = state.events.filter((e) => e.t === 'resolve');
+  if (DUMP) for (const e of resolves) DUMP.push({ opp: state.opponent?.id, rung: cfg.rung, by: e.by, delta: e.delta, cat: catOf(e.cards), gaffe: !!e.gaffe });
   const pd = resolves.filter((e) => e.by === 'player').map((e) => e.delta);
   const ad = resolves.filter((e) => e.by === 'ai').map((e) => e.delta);
   return {
@@ -140,6 +147,10 @@ function runDebate(cfg) {
     pAvg: pd.length ? pd.reduce((a, b) => a + b, 0) / pd.length : 0,
     aAvg: ad.length ? ad.reduce((a, b) => a + b, 0) / ad.length : 0,
     gaffes: resolves.filter((e) => e.by === 'ai' && e.gaffe).length,
+    // Share of the opponent's statements that use ≥1 of its own signature cards.
+    sigShare: ad.length
+      ? resolves.filter((e) => e.by === 'ai' && (e.cards ?? []).some((id) => SIG_IDS.has(id.split('#')[0]))).length / ad.length
+      : 0,
   };
 }
 
@@ -154,7 +165,7 @@ function runConfig(label, cfgOf, N) {
   console.log(
     `${label.padEnd(46)} win ${((wins / n) * 100).toFixed(0).padStart(3)}%  tie ${((ties / n) * 100).toFixed(0).padStart(2)}%  ` +
       `bar ${avg((r) => r.bar).toFixed(0).padStart(4)}  KO ${((rows.filter((r) => r.landslide).length / n) * 100).toFixed(0).padStart(3)}%  ` +
-      `rds ${avg((r) => r.rounds).toFixed(1)}  pΔ ${avg((r) => r.pAvg).toFixed(1).padStart(5)}  aΔ ${avg((r) => r.aAvg).toFixed(1).padStart(5)}  gaffes ${avg((r) => r.gaffes).toFixed(1)}`,
+      `rds ${avg((r) => r.rounds).toFixed(1)}  pΔ ${avg((r) => r.pAvg).toFixed(1).padStart(5)}  aΔ ${avg((r) => r.aAvg).toFixed(1).padStart(5)}  gaffes ${avg((r) => r.gaffes).toFixed(1)}  sig ${(avg((r) => r.sigShare) * 100).toFixed(0)}%`,
   );
 }
 
@@ -167,6 +178,15 @@ function progressionCfg(rungIdx, seed, playerExtend, rewardsPerWin) {
 }
 
 const [, , exp = 'all', nArg = '40'] = process.argv;
+// SIM_BOOST=8:4/4,10:4/6 — try other LADDER deckBoost/upgradeSteps without editing cards.ts (1-based rungs).
+const BOOST = Object.fromEntries((process.env.SIM_BOOST ?? '').split(',').filter(Boolean).map((t) => { const [r, v] = t.split(':'); const [b, u] = v.split('/').map(Number); return [Number(r) - 1, { b, u }]; }));
+// SIM_DUMP=file.json — write every resolved statement (speaker, delta, dominant category) for
+// the 4-way strategy sim (scripts/sim-fourway.mjs) to sample statement quality from.
+const DUMP = process.env.SIM_DUMP ? [] : null;
+const UPG_BY_ID = Object.fromEntries(Object.values(UPGRADES).map((c) => [c.id, c]));
+const catOf = (ids = []) => { try { return dominantCategory(ids.map((id) => { const b = id.split('#')[0]; return b === 'c_period' ? PERIOD : findDef(b) ?? UPG_BY_ID[b]; }).filter(Boolean)); } catch { return 'neutral'; } };
+process.on('exit', () => { if (DUMP) writeFileSync(process.env.SIM_DUMP, JSON.stringify(DUMP)); });
+const VB = process.env.SIM_VOICE ? Number(process.env.SIM_VOICE) : undefined; // override VOICE_BONUS
 const N = parseInt(nArg, 10);
 const names = LADDER.map((r, i) => `${i + 1}:${r.opponentId}(ext${r.maxExtend})`);
 

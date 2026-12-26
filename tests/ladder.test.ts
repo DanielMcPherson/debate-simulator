@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { LADDER, OPPONENTS, OPPONENT_CARDS, OPPONENT_CARD_DEFS, ALL, REWARDS, findDef } from '../src/data/cards';
 import { buildPrivateDeck, buildSharedDeck } from '../src/engine/deck';
 import { createGame } from '../src/engine/game';
+import { plan, voiceIdsFor } from '../src/engine/ai';
 import type { Card } from '../src/engine/types';
 
 const PORTRAITS = Object.keys(import.meta.glob('../src/ui/art/portraits/*.webp'));
@@ -60,6 +61,26 @@ describe('opponent signature cards', () => {
       for (const id of mine) expect(deck, `${o.id} missing ${id}`).toContain(id);
       expect(deck.filter((id) => sigIds.has(id) && !mine.has(id)), `${o.id} has foreign cards`).toEqual([]);
     }
+  });
+
+  it("an opponent's own voice carries its deck: every predicate it holds is a signature one", () => {
+    for (const o of OPPONENTS) {
+      if (!OPPONENT_CARDS[o.id]) continue;
+      const deck = buildPrivateDeck(o.style, o.id);
+      const preds = deck.filter((c) => c.role === 'predicate');
+      expect(preds.length, o.id).toBeGreaterThan(0);
+      expect(preds.every((c) => sigIds.has(base(c.id))), `${o.id} holds a generic predicate`).toBe(true);
+    }
+  });
+
+  it('the AI planner leans toward a line that uses its own signature card', () => {
+    const own = OPPONENT_CARDS.mudslinger.find((c) => c.role === 'predicate')!;
+    const generic = findDef('p_kick_pup')!;
+    const subj = findDef('s_opp')!;
+    const avail = [subj, own, generic].map((card) => ({ card, source: 'hand' as const }));
+    const voiced = plan([], avail, { maxExtend: 2, voiceIds: voiceIdsFor('mudslinger'), voiceBonus: 1000 });
+    expect(voiced!.ext.map((a) => a.card.id)).toContain(own.id);
+    expect(voiceIdsFor('nobody')).toBeUndefined();
   });
 
   it('a game against an opponent deals that opponent its signature cards', () => {

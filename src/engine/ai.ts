@@ -2,7 +2,7 @@ import type { Card, Category, DebateStyle, GameState, Move, NervousTrigger, Reli
 import { canAppend, isComplete, rolesOf } from './grammar';
 import { scoreStatement, dominantCategory } from './scoring';
 import { bestTypoJam, gameRng, playerRelicMods } from './game';
-import { PERIOD, PERIOD_ENABLED } from '../data/cards';
+import { PERIOD, PERIOD_ENABLED, OPPONENT_CARDS, UPGRADES } from '../data/cards';
 
 const STYLE_CATEGORY: Record<DebateStyle, Category> = {
   brag: 'praise_self',
@@ -10,6 +10,29 @@ const STYLE_CATEGORY: Record<DebateStyle, Category> = {
   pander: 'pander_aud',
 };
 const STYLE_BONUS = 10; // pronounced lean toward the opponent's signature style
+// Lean toward lines that use the opponent's OWN signature cards (OPPONENT_CARDS), so each
+// opponent sounds like themselves rather than reaching for the shared generic cards. Tuned
+// with scripts/sim-balance.mjs expG (its `sig` column): see CLAUDE.md.
+export const VOICE_BONUS = 12;
+
+const voiceCache = new Map<string, Set<string>>();
+/** Base ids of an opponent's signature cards, including every upgraded tier. */
+export function voiceIdsFor(opponentId: string | undefined): Set<string> | undefined {
+  if (!opponentId || !OPPONENT_CARDS[opponentId]) return undefined;
+  let ids = voiceCache.get(opponentId);
+  if (!ids) {
+    ids = new Set();
+    for (const c of OPPONENT_CARDS[opponentId]) {
+      let id: string | undefined = c.id;
+      while (id && !ids.has(id)) {
+        ids.add(id);
+        id = UPGRADES[id]?.id;
+      }
+    }
+    voiceCache.set(opponentId, ids);
+  }
+  return ids;
+}
 
 // The opponent "brain". Each turn it searches the grammatical completions it can
 // still reach from its committed line using the cards currently available
@@ -38,6 +61,8 @@ interface PlanOptions {
   riskPenalty?: number; // per pool-sourced card; biases toward safer / earlier grabs
   topicId?: string; // the question's topic, so plans prefer staying on-topic
   styleCategory?: Category; // the opponent's style — plans of this kind get a bonus
+  voiceIds?: Set<string>; // the opponent's own signature cards — plans using one get voiceBonus
+  voiceBonus?: number;
   // 'best' (default) maximizes score; 'gaffe' deliberately flubs — picks the
   // WORST self-own it can muster (most-negative delta), kept short and punchy, so
   // it's a clear, funny howler ("I secretly eat babies") rather than a mushy
@@ -72,7 +97,9 @@ export function plan(line: Card[], avail: Avail[], opts: PlanOptions = {}): Plan
     const delta = scoreStatement(full, { topicId: opts.topicId, mods: opts.mods, defenderMods: opts.defenderMods }).delta; // NOTE: no crowd — AI is blind
     const poolUsed = ext.reduce((n, a) => n + (a.source === 'pool' ? 1 : 0), 0);
     const styleBonus = opts.styleCategory && dominantCategory(full) === opts.styleCategory ? STYLE_BONUS : 0;
-    return { ext: ext.slice(), value: delta - riskPenalty * poolUsed + styleBonus, delta };
+    const vIds = opts.voiceIds;
+    const voiceBonus = vIds && full.some((c) => vIds.has(c.id.split('#')[0])) ? (opts.voiceBonus ?? VOICE_BONUS) : 0;
+    return { ext: ext.slice(), value: delta - riskPenalty * poolUsed + styleBonus + voiceBonus, delta };
   };
 
   const gaffe = opts.objective === 'gaffe';
@@ -158,6 +185,8 @@ export interface AiOptions {
   /** Onboarding (Q1 of the first debate): play a clean single subject–verb, no combo,
    * no finisher, no gaffe/blunder — so the player's hint-driven combo clearly wins. */
   tutorialSimple?: boolean;
+  /** Override the signature-card lean (VOICE_BONUS) — balance-sim tuning only. */
+  voiceBonus?: number;
 }
 
 /**
@@ -175,7 +204,9 @@ export function chooseMove(state: GameState, opts: AiOptions = {}): Move {
   // as defenderMods (a Teflon player devalues its attacks, so it organically pivots).
   const dm = playerRelicMods(state);
   // A compelled speaker never wants the 'best' plan — skip the wasted search.
-  const best = opts.compelled ? null : plan(line, avail, { maxExtend, topicId: state.topic?.id, styleCategory, defenderMods: dm });
+  const voiceIds = voiceIdsFor(state.opponent?.id);
+  const voiceBonus = opts.voiceBonus;
+  const best = opts.compelled ? null : plan(line, avail, { maxExtend, topicId: state.topic?.id, styleCategory, voiceIds, voiceBonus, defenderMods: dm });
 
   // UNDER OATH: compelled to confess — build the most self-damaging completion
   // reachable (checked FIRST; overrides everything, including power-up escapes).
@@ -313,7 +344,7 @@ export function aiTurn(state: GameState, opts: AiOptions = {}): Move {
     state.ai.gaffing = !simple && chance > 0 && gameRng(state)() < chance;
   }
   const restrainPower = (opp?.gaffeChance ?? 0) >= 0.25;
-  return chooseMove(state, { maxExtend: opts.maxExtend, gaffing: state.ai.gaffing, restrainPower, tutorialSimple: simple && !compelled, compelled });
+  return chooseMove(state, { maxExtend: opts.maxExtend, gaffing: state.ai.gaffing, restrainPower, tutorialSimple: simple && !compelled, compelled, voiceBonus: opts.voiceBonus });
 }
 
 /** Heuristic for the fallback branch: how promising is appending this card? */

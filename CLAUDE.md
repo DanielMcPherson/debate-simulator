@@ -913,6 +913,13 @@ opponentId)`: signature predicates ×2 + its NPs/finisher, the style's generic S
 archetype's generic SIG dropped. Per-opponent question banter in `OPPONENT_BANTER`. Written from this
 file's summary because OPPONENT_VOICES.md is local-only — Daniel should prune/replace them against his
 style guides. Voice clips for them are NOT generated yet (missing clips skip silently).
+**2026-12-26 — signature use raised (was ~41–65% of opponent statements):** the opponent deck is now
+signature predicates ×3 + the rest of the set ×2 with NO generic style predicates, and the AI planner
+adds `VOICE_BONUS` (ai.ts, 12) to any line using one of its own cards. expG `sig` column (N=100):
+64/83/86/92/84/86/89/92/86/93% — the gaffe-heavy early opponents sit lower because a flub can use any
+card. Retuned to keep the curve: mudslinger +5/4, slander +5/5, weathervane +5/6, grandstand +3/5 →
+win 100/99/80/70/90/79/80/60/69/39%. `SIM_VOICE`, `SIM_BOOST=8:5/5,…` and `SIM_DUMP=file.json`
+(per-statement deltas + dominant category, feeds scripts/sim-fourway.mjs) are sim-only knobs.
 **P2 · medium — OPPONENT-SPECIFIC signature cards (design idea 2026-07-06; VOICE-BIBLE DESIGN PASS
 DONE 2026-07-06 — see `OPPONENT_VOICES.md`, local-only + gitignored like the other authoring docs).**
 Today every speaker draws from the same lexicon, so characters don't *sound* distinct. Give each

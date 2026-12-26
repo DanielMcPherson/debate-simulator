@@ -552,11 +552,11 @@ export const LADDER: LadderRung[] = [
   // Tier 2 — The Primary
   { opponentId: 'vainwright', maxExtend: 4, tier: 2 },
   { opponentId: 'smearwell', maxExtend: 4, tier: 2, deckBoost: 4, upgradeSteps: 2 },
-  { opponentId: 'mudslinger', maxExtend: 4, tier: 2, deckBoost: 4, upgradeSteps: 4 },
-  { opponentId: 'slander', maxExtend: 4, tier: 2, deckBoost: 6, upgradeSteps: 6 }, // T2 boss
+  { opponentId: 'mudslinger', maxExtend: 4, tier: 2, deckBoost: 5, upgradeSteps: 4 },
+  { opponentId: 'slander', maxExtend: 4, tier: 2, deckBoost: 5, upgradeSteps: 5 }, // T2 boss
   // Tier 3 — The General
-  { opponentId: 'weathervane', maxExtend: 4, tier: 3, deckBoost: 4, upgradeSteps: 6 },
-  { opponentId: 'grandstand', maxExtend: 4, tier: 3, deckBoost: 2, upgradeSteps: 4 }, // final boss (its signature set is already headliner-tier)
+  { opponentId: 'weathervane', maxExtend: 4, tier: 3, deckBoost: 5, upgradeSteps: 6 },
+  { opponentId: 'grandstand', maxExtend: 4, tier: 3, deckBoost: 3, upgradeSteps: 5 }, // final boss (its signature set is already headliner-tier)
 ];
 
 // --- opponent SIGNATURE cards (2026-12) --------------------------------------

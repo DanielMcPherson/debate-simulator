@@ -112,14 +112,18 @@ export function buildPrivateDeck(style?: 'brag' | 'attack' | 'pander', opponentI
   const powerups = each(POWERUPS); // every deck carries the one-shot action cards
   const sig = opponentId ? OPPONENT_CARDS[opponentId] : undefined;
   if (style && sig) {
-    const own = [...each(sig.filter((c) => c.role === 'predicate'), 2), ...each(sig.filter((c) => c.role !== 'predicate'))];
+    // 2026-12-26: their own voice carries the deck — signature predicates ×3, the rest of the
+    // set ×2, and NO generic style predicates (those diluted it to ~41–65% of statements).
+    // Generic subjects/objects stay as the glue. With the AI's VOICE_BONUS lean this puts
+    // signature cards in ~70–90% of statements (scripts/sim-balance.mjs expG, `sig`).
+    const own = [...each(sig.filter((c) => c.role === 'predicate'), 3), ...each(sig.filter((c) => c.role !== 'predicate'), 2)];
     switch (style) {
       case 'brag':
-        return [...own, ...each(SIG_BRAG), ...each(SIG_SUBJ_BRAG), ...subs('s_i', 's_admin', 'o_freedom'), ...powerups];
+        return [...own, ...each(SIG_SUBJ_BRAG), ...subs('s_i', 's_admin', 'o_freedom'), ...powerups];
       case 'attack':
-        return [...own, ...each(SIG_ATTACK), ...each(SIG_SUBJ_ATTACK), ...each(SIG_OBJECTS), ...subs('s_opp', 's_career', 'o_satan'), ...powerups];
+        return [...own, ...each(SIG_SUBJ_ATTACK), ...each(SIG_OBJECTS), ...subs('s_opp', 's_career', 'o_satan'), ...powerups];
       case 'pander':
-        return [...own, ...each(SIG_PANDER), ...each(SIG_SUBJ_PANDER), ...subs('s_people', 's_families', 'o_freedom'), ...powerups];
+        return [...own, ...each(SIG_SUBJ_PANDER), ...subs('s_people', 's_families', 'o_freedom'), ...powerups];
     }
   }
   switch (style) {
