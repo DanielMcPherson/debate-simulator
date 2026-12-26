@@ -794,6 +794,13 @@ function applyPowerup(state: GameState, p: PlayerState, move: { cardId: string; 
   if (!free) advanceTurn(state); // Search is free; other power-ups cost the turn
 }
 
+/** Would appending `card` to `line` start a new sentence that needs an implied period?
+ *  True only when the line is already a complete sentence, the card can't extend it
+ *  directly, and a period in between makes it a valid start of the next sentence. */
+export function impliesPeriod(line: Card[], card: Card): boolean {
+  return isComplete(line) && !canAppend(line, card) && canAppend([...line, PERIOD], card);
+}
+
 /** Apply a move for the player whose turn it is. Mutates and returns `state`. */
 export function applyMove(state: GameState, move: Move): GameState {
   if (state.winner) return state;
@@ -845,6 +852,14 @@ export function applyMove(state: GameState, move: Move): GameState {
   }
 
   source.splice(idx, 1);
+  // Implied punctuation: a card that can't continue a finished sentence but CAN open a new
+  // one ("I am great" + "my opponent…") gets a period slipped in before it, so two complete
+  // thoughts read — and score — as two sentences instead of a confused run-on. Players
+  // naturally build that way; only a real connector earns the combo.
+  if (impliesPeriod(p.line, card)) {
+    p.line.push(instances(PERIOD, 1)[0]);
+    logEvent(state, 'take', { by: p.id, from: 'period', card: PERIOD.id, text: '.', role: 'connector', implied: true });
+  }
   p.line.push(card);
   logEvent(state, 'take', { by: p.id, from: move.from, card: card.id, text: cardLabel(card), role: card.role });
   // No replenishment: the pool and hands only shrink over the question.
