@@ -211,9 +211,30 @@ function jumpToRung(i: number): void {
   const owned = new Set(run.bonus.map((c) => c.id));
   const pool = REWARDS.filter((c) => !owned.has(c.id) && c.role !== 'powerup');
   while (run.bonus.length < target && pool.length) run.bonus.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+  // What a real climb would also hold by now: Under Oath (won debate UNDER_OATH_RUNG+1)…
+  if (i > UNDER_OATH_RUNG && !run.bonus.some((c) => c.id === UNDER_OATH.id)) run.bonus.push(UNDER_OATH);
+  // …the endorsement (one relic, rolled at random since there's no pick screen on a jump)…
+  const relicsDue = [...RELIC_RUNGS].filter((r) => i > r).length;
+  while (run.relics.length < relicsDue) {
+    const pool2 = RELICS.filter((x) => !run.relics.includes(x.id));
+    if (!pool2.length) break;
+    run.relics.push(pool2[Math.floor(Math.random() * pool2.length)].id);
+  }
+  // …and the Punch Ups from each Consultant visit already passed (one Punch Up per visit).
+  const wantUps = Object.entries(CONSULTANT_WAYPOINTS)
+    .filter(([w]) => Number(w) <= i)
+    .reduce((n, [, wp]) => n + wp.upgrades, 0);
+  let haveUps = Object.values(run.upgrades).reduce((n, t) => n + t, 0);
+  while (haveUps < wantUps) {
+    const ups = playerDeckDefs().filter((d) => d.def.role !== 'powerup' && upgradeOf(d.def.id));
+    if (!ups.length) break;
+    const pick = ups[Math.floor(Math.random() * ups.length)];
+    run.upgrades[pick.origId] = (run.upgrades[pick.origId] ?? 0) + 1;
+    haveUps++;
+  }
   consultant = null;
   consultantSel = new Set();
-  jlog('note', { text: `test unlock: jumped to debate ${i + 1}`, ...jwhere() });
+  jlog('note', { text: `test unlock: jumped to debate ${i + 1} (${run.bonus.length} cards, ${haveUps} punch-ups, ${run.relics.length} endorsement)`, ...jwhere() });
   game = startDebate();
   runScreen = 'map';
   render();
