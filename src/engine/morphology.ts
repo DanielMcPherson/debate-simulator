@@ -146,7 +146,33 @@ export function displayWords(line: Card[]): string[] {
     if (roleAt[i] !== 'int' || !words[i]) continue;
     words[i] = /^and\b/i.test(words[i]) ? `, ${words[i]}` : `. ${cap(words[i])}`;
   }
+  tidyCommas(words);
   return words;
+}
+
+/** Comma clean-up across card boundaries, in place. A card that already ends in a comma
+ *  ("My opponent, bless their heart,") or a modifier's closing comma must not be followed
+ *  by a second one from the next modifier (", who …"); and a comma tucked inside a closing
+ *  quote ('as "the bad one,"') goes when the sentence ends right there. */
+export function tidyCommas(words: string[]): void {
+  let prev = -1; // index of the previous non-empty word
+  for (let i = 0; i < words.length; i++) {
+    if (!words[i]) continue;
+    if (prev >= 0) {
+      const before = words[prev].trimEnd();
+      if (/,["”]?$/.test(before) && /^\s*,/.test(words[i])) {
+        words[i] = words[i].replace(/^\s*,\s*/, '');
+      } else if (/^\s*[.!?]/.test(words[i])) {
+        words[prev] = stripTrailingComma(words[prev]);
+      }
+    }
+    prev = i;
+  }
+  if (prev >= 0) words[prev] = stripTrailingComma(words[prev]);
+}
+
+function stripTrailingComma(w: string): string {
+  return w.replace(/,(["”]?)(\s*)$/, '$1$2');
 }
 
 /**
