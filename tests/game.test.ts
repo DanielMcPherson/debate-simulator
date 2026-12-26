@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { createGame, applyMove, legalMoves, canEnd, nextQuestion } from '../src/engine/game';
 import { isValidPrefix, isComplete } from '../src/engine/grammar';
 import { scoreStatement } from '../src/engine/scoring';
+import { renderSentence } from '../src/engine/morphology';
 import { findDef, PERIOD, PERIOD_ENABLED, TOPICS } from '../src/data/cards';
 
 const complete = () => [findDef('s_opp')!, findDef('p_disgrace')!]; // "My opponent is a national disgrace"
@@ -497,5 +498,50 @@ describe('the free period', () => {
     g.ai.line = [findDef('s_opp')!, findDef('p_disgrace')!, findDef('c_and')!]; // no jam flag
     applyMove(g, { kind: 'end' });
     expect(g.ai.lastReaction?.grammatical).toBe(true); // trimmed to the complete prefix, as before
+  });
+});
+
+describe('implied punctuation (players jam complete thoughts together)', () => {
+  // Build a line card by card through applyMove, with the AI already done so the turn stays put.
+  const build = (...ids: string[]) => {
+    const g = createGame({ seed: 1 });
+    g.turn = 'player';
+    g.ai.done = true;
+    g.player.hand = ids.map((id, i) => ({ ...findDef(id)!, id: `${id}#t${i}` }));
+    for (const c of [...g.player.hand]) applyMove(g, { kind: 'take', from: 'hand', cardId: c.id });
+    return g;
+  };
+  const ids = (g: ReturnType<typeof createGame>) => g.player.line.map((c) => c.id.split('#')[0]);
+
+  it('slips a period in when a new subject follows a complete sentence', () => {
+    const g = build('s_opp', 'p_disgrace', 's_people', 'p_love_fd');
+    expect(ids(g)).toEqual(['s_opp', 'p_disgrace', PERIOD.id, 's_people', 'p_love_fd']);
+    applyMove(g, { kind: 'end' });
+    expect(g.player.lastReaction?.grammatical).toBe(true);
+    expect(g.player.lastReaction!.delta).toBeGreaterThan(0);
+    expect(renderSentence(g.player.line)).toMatch(/disgrace\. The American people/);
+  });
+
+  it('works after an open predicate\'s object, and chains for several sentences', () => {
+    const g = build('s_opp', 'p_destroy', 'o_patriots', 's_i', 'p_patriot', 's_people', 'p_love_fd');
+    expect(ids(g).filter((id) => id === PERIOD.id)).toHaveLength(2);
+    expect(isComplete(g.player.line)).toBe(true);
+  });
+
+  it('never inserts a period where the card continues the sentence', () => {
+    expect(ids(build('s_opp', 'p_disgrace', 'c_and', 's_people', 'p_love_fd'))).not.toContain(PERIOD.id);
+    // a compound object via "and" is still one sentence
+    expect(ids(build('s_opp', 'p_destroy', 'o_patriots', 'c_and', 's_people'))).not.toContain(PERIOD.id);
+    // a half-built line gets nothing: "My opponent the American people" stays salad
+    expect(ids(build('s_opp', 's_people'))).not.toContain(PERIOD.id);
+  });
+
+  it('a conjunction still beats the implied period (only connectors combo)', () => {
+    const joined = build('s_opp', 'p_disgrace', 'c_and', 's_i', 'p_patriot');
+    const split = build('s_opp', 'p_disgrace', 's_i', 'p_patriot');
+    applyMove(joined, { kind: 'end' });
+    applyMove(split, { kind: 'end' });
+    expect(split.player.lastReaction?.grammatical).toBe(true);
+    expect(joined.player.lastReaction!.delta).toBeGreaterThan(split.player.lastReaction!.delta);
   });
 });

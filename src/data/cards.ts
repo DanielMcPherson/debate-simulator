@@ -437,34 +437,37 @@ const tPred = (id: string, sentiment: number, fields: Partial<Card>): Card => ({
 });
 
 // Each topic carries several interchangeable open-ended moderator phrasings; one is
-// picked per question so prompts don't repeat. They're flavor — the `id` (not the
+// picked per question so prompts don't repeat. Phrase them to invite a FULL-SENTENCE answer
+// (how/why questions, or commands like "Tell us…"/"Prove…"). Avoid what/who/which questions
+// and either/or picks: players answered them with a single noun card ("My famously firm
+// handshake."), which can't score as a statement (playtest, 2026-10). They're flavor — the `id` (not the
 // wording) is what cards address. The `card` is reserved/unused — see Topic.
 export const TOPICS: Topic[] = [
   { id: 'economy', label: 'The Economy', card: tNp('economy', 'the economy', 'neutral', 2), questions: [
     "What's your plan for the economy?",
-    'The economy: total disaster, or catastrophic dumpster fire?',
-    'Voters are broke. Whose fault is it?',
+    'The economy is a catastrophic dumpster fire. Explain why that’s good news.',
+    "Voters are broke. Make it somebody else's fault.",
     'Money — how do we get more of it?',
     'Is the economy doing great, or are we all doomed?',
   ] },
   { id: 'security', label: 'National Security', card: tNp('security', 'national security', 'neutral', 2), questions: [
     'How will you keep this country safe?',
     'Are we safe? Lie if you have to.',
-    'Who should we be afraid of, and why is it your opponent?',
-    'What scary thing will you protect us from today?',
+    'Tell us why we should all be afraid of your opponent.',
+    'Tell us how you’ll protect us from whatever is scary this week.',
     'How do you plan to defend this great nation?',
   ] },
   { id: 'freedom', label: 'Freedom & Liberty', card: tNp('freedom', 'our freedom', 'neutral', 2), questions: [
-    'Is freedom overrated, or is it the best thing ever?',
+    'Convince us that freedom is the best thing ever.',
     'Why is our country so awesome?',
-    'Freedom: are we losing it, and who do we blame?',
+    'We’re losing our freedom. Tell us who’s to blame, and why.',
     'What will you do to protect our precious liberty?',
     'How free is too free?',
   ] },
   { id: 'opponent', label: 'Your Opponent', card: tNp('opponent', 'my opponent', 'opponent', -1), questions: [
     'Why is your opponent such an asshole?',
-    "What's the single worst thing about your opponent?",
-    'Your opponent: incompetent, corrupt, or both?',
+    'Tell us something truly terrible about your opponent.',
+    'Prove that your opponent is incompetent, corrupt, or both.',
     'Why are you the marginally-less-terrible choice?',
     'Tell us why your opponent is the real villain here.',
   ] },
@@ -472,27 +475,27 @@ export const TOPICS: Topic[] = [
     'How are you so incredibly awesome?',
     'Brag about yourself. Go.',
     'Why do you deserve this more than literally everyone else?',
-    "What's your proudest accomplishment? Make one up if needed.",
+    'Brag about your proudest accomplishment. Make one up if needed.',
     'Remind the good people how great you are.',
   ] },
   { id: 'children', label: 'The Children', card: tNp('children', 'our children', 'audience', 2, { number: 'plural' }), questions: [
-    'Our children: national treasure, or lazy jerks who should get off TikTok?',
+    'Are our children a national treasure, or lazy jerks who should get off TikTok? Explain.',
     'What about the children? Seriously, what about them?',
-    'The next generation: our future, or a lost cause?',
+    'Is the next generation our future, or a lost cause? Make your case.',
     'Won’t somebody PLEASE think of the children?',
     'How will you save the kids from whatever is threatening them this week?',
   ] },
   { id: 'pander', label: 'The Voters', card: tNp('pander', 'the wonderful voters', 'audience', 2, { number: 'plural' }), questions: [
     'These fine people are watching — tell them what they want to hear.',
     'Pander to the crowd. Subtlety is for losers.',
-    'What will you promise the voters today?',
+    'Make the voters a promise you can’t possibly keep.',
     'Win over the room — shameless flattery encouraged.',
     'Say something the base will cheer for.',
   ] },
   { id: 'jackass', label: 'Name-Calling', card: tPred('jackass', -3, { lead: 'be', post: 'an unscrupulous jackass' }), questions: [
     'Just how much does your opponent suck?',
     'Insult your opponent. We’ll wait.',
-    'How big a jerk is your opponent, exactly?',
+    'Tell us exactly how big a jerk your opponent is.',
     "Don't be polite — roast your opponent.",
     'Gloves off: what do you REALLY think of your opponent?',
   ] },

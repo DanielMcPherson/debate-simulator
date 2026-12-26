@@ -23,6 +23,12 @@ watch: the score cap and the rambling penalty both *limit* long statements. The 
 **per-line ceiling** (Headliners, 2026-06 — see Scoring §): long combo-chains and powerful cards
 raise it (base ±35 → up to ±50, ±65 with a finisher), so length/power pay off without enabling
 single-statement knockouts. The rambling penalty still limits *unstructured* piling on purpose.
+**Revision (2026-10, after the Oct playtest):** the playtesters' best lines were all ONE compound
+sentence of ~6 cards (subject–verb–"and"–subject–verb–finisher). The 9–13 card lines were where
+people got lost. So the charm is the *ridiculous chunks*, not length: long chains stay allowed and
+rewarded (combos, headroom), but as a lucky jackpot rather than the expected play. Prefer fewer
+on-screen cards and stronger private cards over a big pool that makes long chains routine (see the
+"hand/pool rework" roadmap item).
 
 ## Commands
 - `npm install` — deps (Vite + TypeScript + Vitest only; no runtime deps).
@@ -87,6 +93,23 @@ Cards are **chunks**, not single words. `Card.role`:
   (grammar `CPERIOD`, scoring residual/decay, `endableLine` trim, applyMove handler) is left intact and
   harmless — flip `PERIOD_ENABLED` back to fully restore it (the offering-dependent tests are
   `it.runIf(PERIOD_ENABLED)`).
+  **IMPLIED PUNCTUATION (2026-10, from the Oct playtest — supersedes the run-on-as-confused rule for
+  the common case):** players naturally build "I am great my opponent is bad" with no connector, and
+  6 of 9 confused playtest lines were exactly that. Now `applyMove` (game.ts, `impliesPeriod`)
+  slips a virtual PERIOD in **live** whenever a card can't continue a complete line but CAN open a
+  new sentence. The player sees the period appear, and the line displays and scores as two
+  sentences (residual stack, no combo — only a real connector combos, so conjunctions keep their
+  value). It's unlimited (ignores `usedPeriod`; past 3 residual sentences the rambling penalty still
+  applies) and logged as `take {from:'period', implied:true}`. The period BUTTON stays off. The AI
+  doesn't plan implied breaks (its `plan()` only sees `canAppend`), though one is inserted if it ever
+  appends such a card. NOT covered: two predicates back-to-back with no subject between them
+  ("…ignores our veterans is weak…"), which still scores as a confused run-on. That was 3 of the
+  9 playtest lines. **DECIDED (Daniel, 2026-10): no implied comma/"and" for it, and no further
+  charitable repair.** The implied period is the LIMIT of auto-punctuation. The engine must never
+  rescue a line built from random cards: planning the statement and racing the opponent for the
+  cards it needs is the core strategy. Repair only a gap where both sides are already complete,
+  intelligible sentences.
+  `looksRunOn` only fires on lines built some other way (e.g. sabotage edits).
 - `modifier` — a post-nominal aside on a subject ("who is ugly, just very ugly", "which is a
   national treasure"). Reuses predicate fields (`lead`/`post`, conjugated via `predicateText`) but
   rendered with a relative pronoun ("who" vs "which") chosen by the subject's `animate` flag, set off
@@ -690,7 +713,10 @@ self_brag+attacked), **D.A. Sal Mudslinger** (attack, "Never met a fact he could
 nervousOf attacked), **Ambassador Fay Weathervane** (pander, "Polls before breakfast. Repolls
 after.", nervousOf pander), **Senate Whip Vic Torpedo** (attack, "Sinks careers for sport. Yours is
 next.", no tell), **Gov. Sterling Landslide** (brag, "Has never lost. Has also never been checked
-for a pulse.", no tell). Art: 6 × 3 moods = 18 portraits via `npm run genart` (the AI-art Steam
+for a pulse.", no tell). Art: 6 × 3 moods = 18 portraits — **12 DONE (2026-10-08)** for Kissbaby/
+Vainwright/Mudslinger/Weathervane (`src/ui/art/portraits/<id>-<mood>.webp`; the new OPPONENTS ids must
+match), generated through the local **Codex CLI** on Daniel's ChatGPT subscription (no API spend —
+preferred over `npm run genart`). Torpedo/Landslide art waits on their redesigns (the AI-art Steam
 disclosure decision applies before shipping).
 **Reward economy stretch:** 11 post-win drafts (dilution risk rises → trims matter more);
 consultant waypoints move to **after rungs 4, 8, 11** (tier boundaries + boss prep), upgrade picks
@@ -793,6 +819,22 @@ or it drags.
   routing (pure + seeded + tested, like everything else). **Step 3: UI** — four podiums, the
   one-screen rules intro, turn indicator.
 
+**P1 · large — Hand/pool rework + character decks (direction set by Daniel after the Oct 2026
+playtest; NOT designed in detail yet).** Playtest findings: scrolling through card rows isn't
+obvious, players couldn't tell the shared pool from the private hand, and connectors ran dry (private
+decks hold ZERO connectors; the pool usually deals exactly 2 and the AI spends them; mitigated now by
+implied punctuation). Direction: (1) **fewer cards on screen**, with no scrolling (rough target: hand ~5,
+pool ~6); the pool's buildability floors (`ensurePoolPlayable`) won't fit a 6-card pool, so some move
+to the hand. (2) **Slay-the-Spire-style presentation:** the hand as a fan at the bottom (tap to lift
+and enlarge, tap again to play) and the pool face-up on a table between the podiums, so the layout
+itself says private vs contested. Caution: our cards ARE their text, so heavy overlap hides what
+the player must read; at ~5 cards, prefer no overlap plus a deck counter. (3) **Best cards in the
+PRIVATE decks:** the shared pool becomes the bland glue (connectors, plain subjects/verbs), and your
+character's voice and zingers live in your deck. This merges the two items below (bland, trimmed
+starting decks tied to character select + opponent signature cards from the voice bible). With
+implied punctuation, fewer connectors are needed: revisit the pool connector floor and Filibuster
+("adds 3 connectors"), which is now worth less. Re-run `scripts/sim-balance.mjs` after.
+
 **P1/P2 · medium — Prune + style-tune + randomize the STARTING DECKS (design idea, 2026-07-06;
 Daniel).** The starting deck is currently doing double duty — baseline *and* card showcase — which
 flattens the deck-building progression curve. Reframe: **the baseline deck should be
@@ -887,7 +929,11 @@ choice*, not voice, when one announcer reads everyone). Data-first in `cards.ts`
 card set) + the AI deck build; watch the REWARDS/lexicon size so signature sets don't balloon the
 VA/clip count. Same authoring rule as all cards (a strong, funny, in-character line — not filler).
 **The voice bible** assigns each of the 12 tiered-ladder opponents a UNIQUE verbal register.
-**Status after Daniel's 5th review (2026-07-06): 9 keepers, 3 open slots.** Keepers: the-script
+**Status after Daniel's 5th review (2026-07-06): 9 keepers, 3 open slots.** **2026-10-08 brainstorm
+(OPPONENT_VOICES.md § BRAINSTORM + its NEXT STEPS list):** four candidate voices drafted and
+drilled — Smarmy Caretaker (proposed rung 11), Drill Sergeant / Grumpy Old-Timer (rung 10), and the
+over-polished Android moved down-ladder (rung 4 or tier 2); awaiting Daniel's picks + names. Then:
+per-character card sets, best-defined characters first. Keepers: the-script
 (Patty, sharpened — "um"s + note-card citations written into card text; portrait refresh flagged) /
 babies-and-grandmothers (Kissbaby, wholesome-absurd creepiness guard) / faux-erudite (Blowhard,
 easiest) / sports-metaphors (Vainwright) / campaign-ad-copy (Smearwell — widened from attack-ads to
