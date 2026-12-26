@@ -819,6 +819,31 @@ or it drags.
   routing (pure + seeded + tested, like everything else). **Step 3: UI** — four podiums, the
   one-screen rules intro, turn indicator.
 
+  **STEP 1 RESULTS (2026-12-26, `scripts/sim-fourway.mjs`, branch claude/fourway-sim).** Statement
+  quality is sampled from real engine statements (`scripts/data/statement-deltas.json`, built from
+  sim-balance expG dumps: player at debate-9 strength, each rival at its own rung, incl. flub rates).
+  Rivals follow the target rule above. "lookahead" = try each action and play the rest out 40× — a
+  stand-in for a thoughtful human. Findings:
+  1. **As written, the choices have little texture: always self-raise ≈ skilled play.** Rematch roster
+     (passer/vainwright/mudslinger): self 55%, lookahead 54–57%, spoiler 54%. Tough roster
+     (slander/blowhard/weathervane): self 38%, spoiler 29%. Raising yourself gains on all three
+     rivals; an attack gains on one. Attacking only pays to trip a rival one statement from the line.
+  2. **The degenerate strategy flips with attack strength.** Y 0.6–1: never attack. Y ≥ 1.5 with
+     CHIP 0.5: mob the leader dominates (67–75%). The band between is thin (≤5 pts of edge).
+  3. **The race rarely finishes at the design pace.** ~6 pts per good statement (K 0.15): 74% of
+     debates end with nobody at 60%. K 0.25 (~10 pts) gets ~60% finishing by the line, ~6.3 questions.
+  4. **"Highest after Q" has a big last-word effect:** always-self wins 73% when it speaks last in the
+     final question vs 53% when first (rotation makes this depend on Q). The fallback needs a fix
+     (e.g. closing statements in standings order, or one extra closing round).
+  5. **Best fix found — "spotlight": an attack on the current front-runner hits ×1.5.** K 0.25: vs the
+     rematch roster, lookahead 62% vs self 42% / mob 36% / greedy 41% (≈20 pts of skill edge, about
+     half of skilled attacks go to someone OTHER than the leader). Vs the tough roster it stays even
+     (lookahead 35%, self 31%). Diminishing self-raises near the line also add texture but drag
+     80–98% of debates to the fallback — rejected.
+  Verdict: not a kill, but the macro layer as designed has no real decisions. Before engine work:
+  spotlight (or another leader-penalty), faster swings (K≈0.25), and a last-word fix. All of these are
+  sim-level knobs (`node scripts/sim-fourway.mjs A|B|C|D|E|F|G|H [games]`).
+
 **P1 · large — Hand/pool rework + character decks (direction set by Daniel after the Oct 2026
 playtest; NOT designed in detail yet).** Playtest findings: scrolling through card rows isn't
 obvious, players couldn't tell the shared pool from the private hand, and connectors ran dry (private
