@@ -9,6 +9,7 @@ import { toggleStar, keepTopLines, HALL_KEY, HALL_MAX, type Star } from './hall'
 import { isNameOfTheGame } from './nameOfTheGame';
 import { speakStatement, stopSpeaking, voiceMuted, setVoiceMuted } from './speech';
 import { isComplete, canAppend } from '../engine/grammar';
+import { openFourWay } from './fourway';
 import { LADDER, TIER_NAMES, OPPONENT_BANTER, REWARDS, RELICS, findRelic, OPPONENTS, PERIOD, PERIOD_ENABLED, UNDER_OATH, upgradeOf, resolveTier } from '../data/cards';
 
 const app = document.getElementById('app')!;
@@ -238,6 +239,25 @@ function jumpToRung(i: number): void {
   game = startDebate();
   runScreen = 'map';
   render();
+}
+
+/** The 4-way debate prototype (src/ui/fourway.ts): a rematch on one stage, with the run's
+ *  current deck (upgrades applied). Nothing in it touches the run; leaving returns here. */
+function startFourWay(): void {
+  const ch = PLAYER_CHARACTERS.find((c) => c.id === run.character);
+  fourWayActive = true;
+  openFourWay({
+    app,
+    playerDeck: playerDeckDefs().map((d, n) => ({ ...d.def, id: `${d.def.id}#fw${n}` })),
+    playerName: ch?.name ?? 'The Newcomer',
+    playerPortrait: ch ? PORTRAITS[`./art/portraits/player-${ch.id}-confident.webp`] : undefined,
+    portraitOf: (id) => PORTRAITS[`./art/portraits/${id}-confident.webp`],
+    onExit: () => {
+      fourWayActive = false;
+      if (location.hash === '#fourway') history.replaceState(null, '', location.pathname + location.search);
+      render();
+    },
+  });
 }
 
 function newRun(): void {
@@ -1463,6 +1483,7 @@ function runModalHtml(): string {
       <div class="ladder">${ladderHtml()}</div>
       <button class="action" id="beginDebate">Begin Debate ${run.rung + 1}: ${opponentName(LADDER[run.rung].opponentId)} ▶</button>
       ${loadHall().length ? '<button class="ghost" id="hallOpen">🏆 Hall of Fame</button>' : ''}
+      <button class="ghost" id="fourWayOpen">🎤 Try the 4-way debate (prototype)</button>
       <button class="ghost" id="unlockToggle">${unlockAll ? '🔒 Turn off test unlock' : '🔓 Test: unlock every debate'}</button>
     </div></div>`;
   }
@@ -1653,7 +1674,9 @@ function bannerHtml(): string {
 }
 
 /** Every state change funnels through render() — so it's also where the run is auto-saved. */
+let fourWayActive = false; // the 4-way prototype owns #app while it's open
 function render(): void {
+  if (fourWayActive) return;
   renderView();
   saveRun();
 }
@@ -2181,6 +2204,7 @@ function renderView(): void {
   );
   app.querySelector<HTMLButtonElement>('#hallOpen')?.addEventListener('click', openHall);
   app.querySelector<HTMLButtonElement>('#appeal')?.addEventListener('click', doAppeal);
+  app.querySelector<HTMLButtonElement>('#fourWayOpen')?.addEventListener('click', startFourWay);
   app.querySelector<HTMLButtonElement>('#unlockToggle')?.addEventListener('click', () => {
     setUnlockAll(!unlockAll);
     render();
@@ -2683,3 +2707,4 @@ markQuestionStart();
 render();
 if (resumed) resumeAfterRestore();
 if (location.hash === '#journal') openJournal();
+if (location.hash === '#fourway') startFourWay();

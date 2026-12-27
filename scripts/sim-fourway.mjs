@@ -142,9 +142,13 @@ function play(policies, sps, C, seed, from) {
   const acts = sps.map(() => ({ self: 0, one: 0, all: 0, leader: 0, notLeader: 0 }));
   let forced = from?.act;
   for (let q = from?.q ?? 0; q < C.Q; q++) {
+    // Speaking order. rotate = the opening seat rotates; standings = trailing candidates speak
+    // first and the front-runner last; leaderFirst = the reverse. (Fixed at the question's start.)
+    const rot = sps.map((_, k) => (q + k) % sps.length);
+    const ord = !C.ORDER || C.ORDER === 'rotate' ? rot : rot.slice().sort((a, b) => (C.ORDER === 'standings' ? bars[a] - bars[b] : bars[b] - bars[a]));
     for (let k = q === from?.q ? from.k : 0; k < sps.length; k++) {
-      const me = (q + k) % sps.length; // rotate the opening seat
-      const ctx = { bars, me, C, sps, rng, q, k };
+      const me = from?.ord && q === from.q ? from.ord[k] : ord[k];
+      const ctx = { bars, me, C, sps, rng, q, k, ord: from?.ord && q === from.q ? from.ord : ord };
       const act = forced ?? policies[me](ctx);
       forced = undefined;
       acts[me][act.kind]++;
@@ -163,13 +167,13 @@ function play(policies, sps, C, seed, from) {
 // If this beats the best simple policy by a wide margin, the choices carry real decisions.
 const ROLLOUTS = Number(process.env.ROLLOUTS ?? 40);
 POLICIES.lookahead = (ctx) => {
-  const { bars, me, C, sps, rng, q, k } = ctx;
+  const { bars, me, C, sps, rng, q, k } = ctx; // ctx.ord: this question's speaking order
   const acts = [SELF, ALLACT, ...rivalsOf(bars, me).map((r) => ({ kind: 'one', target: r.i }))];
   const pols = sps.map((_, i) => (i === me ? POLICIES.spoiler : botPolicy));
   let best = null;
   for (const a of acts) {
     let w = 0;
-    for (let r = 0; r < ROLLOUTS; r++) if (play(pols, sps, C, rng, { bars, q, k, act: a }).winner === me) w++;
+    for (let r = 0; r < ROLLOUTS; r++) if (play(pols, sps, C, rng, { bars, q, k, act: a, ord: ctx.ord }).winner === me) w++;
     if (!best || w > best.w) best = { a, w };
   }
   return best.a;
@@ -315,4 +319,16 @@ if (exp === 'H' || exp === 'all') {
         console.log(row(series(p === 'lookahead' ? Math.round(N / 8) : N, () => [POLICIES[p], botPolicy, botPolicy, botPolicy], () => ['player', ...roster], C, `spot ×${SPOTLIGHT} line ${THRESHOLD}% ${p}`)));
     }
   }
+}
+
+if (exp === 'I' || exp === 'all') {
+  console.log(`\n=== I. Speaking order — does any order remove the last-word effect? (K 0.25, spotlight ×1.5, N=${N}) ===`);
+  const roster = ROSTERS['rematch (passer/vainwright/mudslinger)'];
+  for (const ORDER of ['rotate', 'standings', 'leaderFirst'])
+    for (const Q of [5, 6, 7, 8]) {
+      const C = { ...BASE, K: 0.25, SPOTLIGHT: 1.5, Q, ORDER };
+      const a = series(N, () => [POLICIES.self, botPolicy, botPolicy, botPolicy], () => ['player', ...roster], C, `${ORDER} Q${Q} self`);
+      const b = series(Math.round(N / 8), () => [POLICIES.lookahead, botPolicy, botPolicy, botPolicy], () => ['player', ...roster], C, `${ORDER} Q${Q} lookahead`);
+      console.log(`  ${ORDER.padEnd(12)} Q${Q}   self ${pct(a.win)} (fallback ${pct(a.fallback)})   lookahead ${pct(b.win)}`);
+    }
 }

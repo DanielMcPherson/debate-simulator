@@ -843,6 +843,22 @@ or it drags.
   Verdict: not a kill, but the macro layer as designed has no real decisions. Before engine work:
   spotlight (or another leader-penalty), faster swings (K≈0.25), and a last-word fix. All of these are
   sim-level knobs (`node scripts/sim-fourway.mjs A|B|C|D|E|F|G|H [games]`).
+  **PROTOTYPE BUILT (2026-12-27, branch claude/fourway-debate; Daniel: "implement them and we will try
+  it out").** Engine `src/engine/fourway.ts` (pure, seeded, tests/fourway.test.ts), screen
+  `src/ui/fourway.ts`, opened from the campaign map ("Try the 4-way debate (prototype)") or `#fourway`.
+  Rematch roster passer/vainwright/mudslinger (`FOURWAY_ROSTER`), the run's current deck. Rules
+  (`FOURWAY_RULES`): bars start 35%, **first to 55%** wins on the spot (60% almost never finished in
+  6 questions in engine play; 55% ends about a third of debates early), else best poll after **6
+  questions**; ~0.25 poll points per point of statement delta; attack-one −1× target / +0.25× you;
+  "all of the other candidates" (and any plain "my opponent" card) −0.5× each rival; **spotlight ×1.5**
+  on the front-runner; flops cost the speaker. Speaking order = **standings** (trailing first, leader
+  last — sim exp I: removes the last-word swing, keeps a ~20-pt skill edge). Name chips: each rival,
+  everyone, the voters, yourself (virtual, reusable). Uncontested: own hand (5) + a private deal (6)
+  from the shared glue minus the generic opponent subjects; **Take back** a card before delivering.
+  Routing: `statementParts` (scoring.ts) gives each scored phrase with its subject; an attack phrase
+  on a subject with `targetId` hits that candidate. Bots: the target rule above + jitter; their generic
+  "My opponent…" cards are renamed to the rival they're aiming at. No rewards/campaign wiring yet; the
+  prize (upgrade picks), placement (after rung 8) and Under Oath sequencing are still open.
 
 **P1 · large — Hand/pool rework + character decks (direction set by Daniel after the Oct 2026
 playtest; NOT designed in detail yet).** Playtest findings: scrolling through card rows isn't

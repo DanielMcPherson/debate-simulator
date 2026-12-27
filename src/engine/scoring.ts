@@ -231,6 +231,16 @@ function contributions(structure: SentenceStructure): Contrib[] {
   return out;
 }
 
+/** A statement's scored phrases with the subject card each lands on — what the 4-way debate
+ *  routes by (an attack on a NAMED rival hurts that rival; praise and pandering raise you). */
+export function statementParts(line: Card[]): { category: Category; delta: number; subject?: Card }[] {
+  return contributions(parse(line)).map((c) => ({
+    category: c.category,
+    delta: c.delta,
+    subject: c.subjectIdx !== undefined ? line[c.subjectIdx] : undefined,
+  }));
+}
+
 /** The statement's dominant "good" category (what kind of play it mainly is). */
 export function dominantCategory(line: Card[]): Category {
   let best: Category = 'neutral';

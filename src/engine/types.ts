@@ -134,6 +134,9 @@ export interface Card {
   /** Subject animacy — picks the relative pronoun a modifier uses ("who" for people,
    * "which" for things/abstractions). Default true (most subjects are people). */
   animate?: boolean;
+  /** 4-way debate only: the candidate an opponent-side NP names ('all' = every rival). Set on
+   *  the virtual name chips (see fourway.ts); scoring ignores it — only delta routing reads it. */
+  targetId?: string;
 
   // --- predicate / modifier ---
   /** Needs an object to fill its trailing slot ("is in bed with ___"). */
