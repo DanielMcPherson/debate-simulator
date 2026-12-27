@@ -10,6 +10,7 @@ import {
   playerCanEnd,
   playerEnd,
   botSpeak,
+  setAim,
   speakerNow,
   frontRunner,
   type FourWayState,
@@ -114,7 +115,8 @@ export function openFourWay(m: FourWayMount): void {
     if (!recent.length) return `<div class="fw-feed empty">The candidates are waiting for the moderator.</div>`;
     return `<div class="fw-feed">${recent
       .map((s) => {
-        const aim = s.aims.length ? `<span class="fw-aim">→ aimed at ${s.aims.map((a) => esc(nameOf(a))).join(', ')}</span>` : '';
+        const aimed = s.aims.length >= state.candidates.length - 1 ? 'everyone' : s.aims.map((a) => esc(nameOf(a))).join(', ');
+        const aim = s.aims.length ? `<span class="fw-aim">→ aimed at ${aimed}</span>` : '';
         return `<div class="fw-say${s.speaker === 0 ? ' you' : ''}">
           <div class="fw-say-who">${esc(nameOf(s.speaker))} <span class="fw-label">${LABEL[s.label] ?? esc(s.label)}</span> ${aim}</div>
           <div class="fw-say-text">“${esc(s.text)}”</div>
@@ -149,6 +151,12 @@ export function openFourWay(m: FourWayMount): void {
         <button class="ghost" id="fwUndo" ${state.line.length ? '' : 'disabled'}>↩ Take back</button>
         <button class="action" id="fwDeliver" ${playerCanEnd(state) ? '' : 'disabled'}>Deliver ▶</button>
       </div>
+      <div class="fw-row"><div class="fw-row-label">Aim your “my opponent” cards at</div><div class="fw-aims">${[
+        { id: 'all', label: 'Everyone (half as hard)' },
+        ...state.candidates.slice(1).map((c) => ({ id: c.id, label: c.name })),
+      ]
+        .map((a) => `<button class="ghost fw-aimbtn${state.aim === a.id ? ' on' : ''}" data-fwaim="${a.id}">${esc(a.label)}</button>`)
+        .join('')}</div></div>
       ${row('chip', 'Who it’s about')}
       ${row('hand', 'Your hand')}
       ${row('deal', 'This question’s cards')}
@@ -162,7 +170,7 @@ export function openFourWay(m: FourWayMount): void {
       <p>A rematch: ${rivals} are back, all on one stage. Everyone has their own poll, starting at ${state.rules.start}%.</p>
       <ul class="fw-rules">
         <li><b>Talk yourself up</b> (praise or pandering) to raise your own poll.</li>
-        <li><b>Name a rival</b> to attack them: their poll drops and yours rises a little. “All of the other candidates” (or a plain “my opponent”) hits everyone, half as hard.</li>
+        <li><b>Name a rival</b> to attack them: their poll drops and yours rises a little. Pick who your “my opponent” cards are aimed at, and they'll name that rival. Aimed at everyone (or with “All of the other candidates”), they hit every rival half as hard.</li>
         <li><b>🔦 Spotlight:</b> attacks on the front-runner hit 1.5× harder. So does everyone else's.</li>
         <li><b>First to ${state.rules.threshold}%</b> wins on the spot. Otherwise the best poll after ${state.rules.questions} questions wins. Each question, the trailing candidates speak first and the front-runner last.</li>
         <li>Your cards are yours alone this time: nobody can take them, and you can take a card back before you deliver. No action cards.</li>
@@ -238,6 +246,12 @@ export function openFourWay(m: FourWayMount): void {
       render();
       schedule();
     });
+    m.app.querySelectorAll<HTMLButtonElement>('[data-fwaim]').forEach((b) =>
+      b.addEventListener('click', () => {
+        setAim(state, b.dataset.fwaim!);
+        render();
+      }),
+    );
     m.app.querySelectorAll<HTMLButtonElement>('[data-fwcard]').forEach((b) =>
       b.addEventListener('click', () => {
         if (playerAdd(state, b.dataset.fwcard!)) render();

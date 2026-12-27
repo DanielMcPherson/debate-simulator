@@ -13,6 +13,8 @@ import {
   botStatement,
   autoPlay,
   step,
+  setAim,
+  aimCard,
   FOURWAY_RULES,
   type FourWayState,
 } from '../src/engine/fourway';
@@ -72,6 +74,34 @@ describe('4-way debate — routing', () => {
     const generic = routeStatement(s, 0, [card('s_opp'), card('p_kick_pup')]);
     for (const r of [all, generic]) for (const i of [1, 2, 3]) expect(change(r, i)).toBeLessThan(0);
     expect(Math.abs(change(all, 1))).toBeLessThan(Math.abs(change(named, 1)));
+  });
+
+  it('a "my opponent" card names the rival it is aimed at, wherever the phrase sits', () => {
+    const s = createFourWay({ seed: 9 });
+    const passer = s.candidates[1];
+    const backers: Card = { id: 'x_backers', role: 'np', text: "The malignant buffoons backing my opponent's campaign", side: 'opponent', sentiment: -1, person: 3, number: 'plural' };
+    expect(aimCard(backers, passer).text).toBe("The malignant buffoons backing Mayor Buck Passer's campaign");
+    expect(aimCard(card('s_opp'), passer).text).toBe('Mayor Buck Passer');
+    expect(aimCard({ ...backers, text: 'My crooked, do-nothing opponent' }, passer).text).toBe('Mayor Buck Passer, my crooked, do-nothing opponent,');
+    expect(aimCard(card('s_opp'), undefined).targetId).toBe('all');
+  });
+
+  it("the player's aim decides who their \"my opponent\" cards hit", () => {
+    const s = createFourWay({ seed: 10 });
+    while (speakerNow(s) !== 0) step(s);
+    const me = s.candidates[0];
+    me.hand = [{ ...card('s_opp'), id: 's_opp#t1' }, { ...card('p_kick_pup'), id: 'p_kick_pup#t2' }];
+    me.deal = [];
+    setAim(s, 'vainwright');
+    expect(playerOptions(s).find((o) => o.card.id === 's_opp#t1')!.card.text).toBe('Lt. Gov. Chip Vainwright');
+    expect(playerAdd(s, 's_opp#t1')).toBe(true);
+    playerUndo(s); // Undo hands back the card as it was, so a new aim renames it again
+    expect(me.hand.find((c) => c.id === 's_opp#t1')!.text).toBe('My opponent');
+    playerAdd(s, 's_opp#t1');
+    playerAdd(s, 'p_kick_pup#t2');
+    const st = playerEnd(s)!;
+    expect(st.text).toMatch(/^Lt\. Gov\. Chip Vainwright kicks puppies/);
+    expect(st.aims).toEqual([2]);
   });
 
   it('attacks on the front-runner hit harder (spotlight)', () => {

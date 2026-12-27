@@ -854,10 +854,13 @@ or it drags.
   on the front-runner; flops cost the speaker. Speaking order = **standings** (trailing first, leader
   last — sim exp I: removes the last-word swing, keeps a ~20-pt skill edge). Name chips: each rival,
   everyone, the voters, yourself (virtual, reusable). Uncontested: own hand (5) + a private deal (6)
-  from the shared glue minus the generic opponent subjects; **Take back** a card before delivering.
+  from the shared glue; **Take back** a card before delivering. **Aim (2026-12-27, Daniel's first
+  play):** a picker sets who the player's own "my opponent" cards hit (default everyone, half as hard);
+  `aimCard` renames the phrase wherever it sits ("…backing Mayor Buck Passer's campaign", "Mayor Buck
+  Passer, my crooked, do-nothing opponent,") for bots and the player alike, so a line never says
+  "my opponent" while aimed at one rival.
   Routing: `statementParts` (scoring.ts) gives each scored phrase with its subject; an attack phrase
-  on a subject with `targetId` hits that candidate. Bots: the target rule above + jitter; their generic
-  "My opponent…" cards are renamed to the rival they're aiming at. No rewards/campaign wiring yet; the
+  on a subject with `targetId` hits that candidate. Bots: the target rule above + jitter. No rewards/campaign wiring yet; the
   prize (upgrade picks), placement (after rung 8) and Under Oath sequencing are still open.
 
 **P1 · large — Hand/pool rework + character decks (direction set by Daniel after the Oct 2026

@@ -96,6 +96,9 @@ export interface FourWayState {
   question: string;
   line: Card[]; // the player's statement in progress
   lineFrom: ('hand' | 'deal' | 'chip')[]; // where each of those cards came from (for Undo)
+  lineOrig: Card[]; // each card as it was before aiming (Undo puts this back)
+  /** Who the player's own "my opponent" cards are aimed at: a rival's id, or 'all'. */
+  aim: string;
   history: FourWayStatement[];
   winner?: number; // candidate index, or -1 for a tie at the top
   byThreshold?: boolean;
@@ -103,10 +106,10 @@ export interface FourWayState {
   rngState: number;
 }
 
-/** The shared glue each candidate's private deal comes from. Rivals are named by the chips,
- *  so the generic "my opponent" subjects leave it. */
+/** The shared glue each candidate's private deal comes from. Its "my opponent" cards stay in
+ *  (they're the colorful subjects); they get aimed at a rival when played — see aimCard. */
 function glueCards(): Card[] {
-  return content(buildSharedDeck()).filter((c) => !(c.role === 'np' && c.side === 'opponent'));
+  return content(buildSharedDeck());
 }
 
 /** Cards that are not part of a sentence (power-ups) stay out of the 4-way. */
@@ -173,6 +176,8 @@ export function createFourWay(opts: FourWayOptions = {}): FourWayState {
     question: '',
     line: [],
     lineFrom: [],
+    lineOrig: [],
+    aim: 'all',
     history: [],
     seed,
     rngState: Math.floor(rng() * 2 ** 31),
@@ -204,6 +209,7 @@ function startQuestion(state: FourWayState): void {
   state.turn = 0;
   state.line = [];
   state.lineFrom = [];
+  state.lineOrig = [];
 }
 
 /** Whose turn it is (candidate index), or undefined once the debate is over. */
@@ -237,12 +243,22 @@ function chipFor(c: Candidate): Card {
   return { id: `fw_name_${c.id}`, role: 'np', text: c.name, side: 'opponent', sentiment: -1, person: 3, number: 'sing', proper: true, targetId: c.id };
 }
 
-/** Everything the player can add right now (hand, deal, chips, the free period). */
-export function playerOptions(state: FourWayState): { card: Card; from: 'hand' | 'deal' | 'chip' }[] {
-  const out: { card: Card; from: 'hand' | 'deal' | 'chip' }[] = [];
+/** Aim the player's own "my opponent" cards at a rival (by id) or at everyone ('all'). */
+export function setAim(state: FourWayState, id: string): void {
+  if (id === CHIP_ALL || state.candidates.some((c, i) => i > 0 && c.id === id)) state.aim = id;
+}
+function aimTarget(state: FourWayState): Candidate | undefined {
+  return state.aim === CHIP_ALL ? undefined : state.candidates.find((c) => c.id === state.aim);
+}
+
+/** Everything the player can add right now (hand, deal, chips). Hand and deal cards come back
+ *  aimed: a "my opponent" card names the rival the player is aiming at. */
+export function playerOptions(state: FourWayState): { card: Card; from: 'hand' | 'deal' | 'chip'; orig?: Card }[] {
+  const out: { card: Card; from: 'hand' | 'deal' | 'chip'; orig?: Card }[] = [];
   const me = state.candidates[0];
-  for (const card of me.hand) out.push({ card, from: 'hand' });
-  for (const card of me.deal) out.push({ card, from: 'deal' });
+  const t = aimTarget(state);
+  for (const card of me.hand) out.push({ card: aimCard(card, t), from: 'hand', orig: card });
+  for (const card of me.deal) out.push({ card: aimCard(card, t), from: 'deal', orig: card });
   for (const card of nameChips(state, 0)) out.push({ card, from: 'chip' });
   return out;
 }
@@ -259,6 +275,7 @@ export function playerAdd(state: FourWayState, cardId: string): boolean {
   const card = opt.from === 'chip' ? { ...opt.card, id: `${opt.card.id}#${state.line.length}` } : opt.card;
   state.line.push(card);
   state.lineFrom.push(opt.from);
+  state.lineOrig.push(opt.orig ?? card);
   return true;
 }
 
@@ -266,8 +283,9 @@ export function playerAdd(state: FourWayState, cardId: string): boolean {
 export function playerUndo(state: FourWayState): void {
   const card = state.line.pop();
   const from = state.lineFrom.pop();
+  const orig = state.lineOrig.pop();
   if (!card || from === 'chip') return; // chips go back to the row by themselves
-  state.candidates[0][from === 'hand' ? 'hand' : 'deal'].push(card);
+  state.candidates[0][from === 'hand' ? 'hand' : 'deal'].push(orig ?? card);
 }
 
 export function playerCanEnd(state: FourWayState): boolean {
@@ -280,6 +298,7 @@ export function playerEnd(state: FourWayState): FourWayStatement | undefined {
   const line = state.line;
   state.line = [];
   state.lineFrom = [];
+  state.lineOrig = [];
   return deliver(state, 0, line);
 }
 
@@ -307,12 +326,17 @@ export function botIntent(state: FourWayState, i: number, rng: () => number): In
 
 const STYLE_CAT: Record<string, Category> = { brag: 'praise_self', attack: 'attack_opp', pander: 'pander_aud' };
 
-/** Name a rival in a bot's generic "my opponent…" card, so the line reads (and routes) right. */
-function aimCard(card: Card, target: Candidate | undefined): Card {
+/** Name a rival in a generic "my opponent…" card, wherever the phrase sits ("…backing my
+ *  opponent's campaign" → "…backing Mayor Buck Passer's campaign"), so the line reads (and
+ *  routes) right. With no target it stays as written and hits everyone. */
+export function aimCard(card: Card, target: Candidate | undefined): Card {
   if (card.role !== 'np' || card.side !== 'opponent' || card.targetId) return card;
   if (!target) return { ...card, targetId: CHIP_ALL };
-  const text = card.text?.replace(/^my opponent/i, target.name);
-  return { ...card, text, targetId: target.id, proper: text !== card.text ? true : card.proper };
+  // "My crooked, do-nothing opponent" → "Mayor Buck Passer, my crooked, do-nothing opponent,"
+  const t0 = card.text ?? '';
+  const text = /^My .+ opponent$/.test(t0) ? `${target.name}, ${t0[0].toLowerCase()}${t0.slice(1)},` : t0.replace(/\b[Mm]y opponent\b/g, target.name);
+  const leads = !!text && text.startsWith(target.name);
+  return { ...card, text, targetId: target.id, proper: leads ? true : card.proper };
 }
 
 /** A bot builds its whole statement in one go (uncontested supply, so no re-planning). */
@@ -450,6 +474,7 @@ export function step(state: FourWayState, playerLine: (s: FourWayState) => Card[
   }
   state.line = [];
   state.lineFrom = [];
+  state.lineOrig = [];
   return deliver(state, 0, line);
 }
 
