@@ -11,6 +11,7 @@ import {
   playerEnd,
   botSpeak,
   setAim,
+  lineNeedsAim,
   speakerNow,
   frontRunner,
   type FourWayState,
@@ -110,27 +111,32 @@ export function openFourWay(m: FourWayMount): void {
     return parts.join(' ');
   }
 
-  function feedHtml(): string {
-    const recent = state.history.slice(-4).reverse();
-    if (!recent.length) return `<div class="fw-feed empty">The candidates are waiting for the moderator.</div>`;
-    return `<div class="fw-feed">${recent
-      .map((s) => {
-        const aimed = s.aims.length >= state.candidates.length - 1 ? 'everyone' : s.aims.map((a) => esc(nameOf(a))).join(', ');
-        const aim = s.aims.length ? `<span class="fw-aim">→ aimed at ${aimed}</span>` : '';
-        return `<div class="fw-say${s.speaker === 0 ? ' you' : ''}">
-          <div class="fw-say-who">${esc(nameOf(s.speaker))} <span class="fw-label">${LABEL[s.label] ?? esc(s.label)}</span> ${aim}</div>
-          <div class="fw-say-text">“${esc(s.text)}”</div>
-          <div class="fw-effs">${effectsHtml(s)}</div>
-        </div>`;
-      })
-      .join('')}</div>`;
+  function sayHtml(s: FourWayStatement, latest = false): string {
+    const aimed = s.aims.length >= state.candidates.length - 1 ? 'everyone' : s.aims.map((a) => esc(nameOf(a))).join(', ');
+    const aim = s.aims.length ? `<span class="fw-aim">→ aimed at ${aimed}</span>` : '';
+    return `<div class="fw-say${s.speaker === 0 ? ' you' : ''}${latest ? ' latest' : ''}">
+      <div class="fw-say-who">${esc(nameOf(s.speaker))} <span class="fw-label">${LABEL[s.label] ?? esc(s.label)}</span> ${aim}</div>
+      <div class="fw-say-text">“${esc(s.text)}”</div>
+      <div class="fw-effs">${effectsHtml(s)}</div>
+    </div>`;
   }
 
-  function cardBtn(c: Card, from: string): string {
+  /** The statement just made, shown on the stage under the question. */
+  function latestHtml(): string {
+    const s = state.history[state.history.length - 1];
+    return s ? sayHtml(s, true) : '';
+  }
+
+  /** Everything said before the latest statement, newest first. */
+  function earlierHtml(): string {
+    const older = state.history.slice(0, -1).slice(-6).reverse();
+    return older.length ? `<div class="fw-row-label">Earlier</div><div class="fw-feed">${older.map((s) => sayHtml(s)).join('')}</div>` : '';
+  }
+
+  function cardBtn(c: Card): string {
     const ok = canAppend(state.line, c);
-    const chip = from === 'chip' ? ' fw-chip' : '';
-    return `<button class="card ${from === 'chip' ? 'pool' : 'hand'} role-${c.role}${chip}" data-fwcard="${esc(c.id)}" ${ok ? '' : 'disabled'}>
-      <span class="ctext">${esc(cardLabel(c))}</span><span class="banner">${from === 'chip' ? (c.side === 'opponent' ? 'Target' : 'Noun') : ROLE[c.role]}</span></button>`;
+    return `<button class="card hand role-${c.role}" data-fwcard="${esc(c.id)}" ${ok ? '' : 'disabled'}>
+      <span class="ctext">${esc(cardLabel(c))}</span><span class="banner">${ROLE[c.role]}</span></button>`;
   }
 
   function playAreaHtml(): string {
@@ -140,26 +146,38 @@ export function openFourWay(m: FourWayMount): void {
       return `<div class="fw-wait">💭 ${who} is speaking<span class="tdots"><span>.</span><span>.</span><span>.</span></span></div>`;
     }
     const opts = playerOptions(state);
-    const row = (from: string, label: string) => {
-      const cards = opts.filter((o) => o.from === from).map((o) => cardBtn(o.card, from)).join('');
-      return cards ? `<div class="fw-row"><div class="fw-row-label">${label}</div><div class="fw-cards">${cards}</div></div>` : '';
-    };
+    const pills = opts
+      .filter((o) => o.from === 'chip')
+      .map((o) => {
+        const ok = canAppend(state.line, o.card);
+        const kind = o.card.side === 'opponent' ? 'rival' : 'self';
+        return `<button class="fw-pill ${kind}" data-fwcard="${esc(o.card.id)}" ${ok ? '' : 'disabled'}>${esc(o.card.text ?? '')}</button>`;
+      })
+      .join('');
+    const order: Card['role'][] = ['np', 'predicate', 'modifier', 'connector', 'intensifier'];
+    const mine = opts
+      .filter((o) => o.from !== 'chip')
+      .sort((x, y) => order.indexOf(x.card.role) - order.indexOf(y.card.role))
+      .map((o) => cardBtn(o.card))
+      .join('');
     const words = displayWords(state.line).join(' ').replace(/\s+([.,])/g, '$1').trim();
+    const aim = lineNeedsAim(state)
+      ? `<div class="fw-aimq">Who is “my opponent”? ${[
+          ...state.candidates.slice(1).map((c) => ({ id: c.id, label: c.name })),
+          { id: 'all', label: 'All of them (half as hard)' },
+        ]
+          .map((x) => `<button class="fw-pill rival${state.aim === x.id ? ' on' : ''}" data-fwaim="${x.id}">${esc(x.label)}</button>`)
+          .join('')}</div>`
+      : '';
     return `<div class="fw-build">
-      <div class="fw-line-now">${words ? esc(words) : '<span class="muted">Your turn. Build a statement: name a rival to attack them, or talk yourself up.</span>'}</div>
+      <div class="fw-line-now">${words ? esc(words) : '<span class="muted">Your turn. Name a rival to attack them, or talk yourself up.</span>'}</div>
+      ${aim}
+      <div class="fw-pills"><span class="fw-row-label">Talk about</span>${pills}</div>
+      <div class="fw-cards">${mine}</div>
       <div class="fw-actions">
         <button class="ghost" id="fwUndo" ${state.line.length ? '' : 'disabled'}>↩ Take back</button>
         <button class="action" id="fwDeliver" ${playerCanEnd(state) ? '' : 'disabled'}>Deliver ▶</button>
       </div>
-      <div class="fw-row"><div class="fw-row-label">Aim your “my opponent” cards at</div><div class="fw-aims">${[
-        { id: 'all', label: 'Everyone (half as hard)' },
-        ...state.candidates.slice(1).map((c) => ({ id: c.id, label: c.name })),
-      ]
-        .map((a) => `<button class="ghost fw-aimbtn${state.aim === a.id ? ' on' : ''}" data-fwaim="${a.id}">${esc(a.label)}</button>`)
-        .join('')}</div></div>
-      ${row('chip', 'Who it’s about')}
-      ${row('hand', 'Your hand')}
-      ${row('deal', 'This question’s cards')}
     </div>`;
   }
 
@@ -170,7 +188,7 @@ export function openFourWay(m: FourWayMount): void {
       <p>A rematch: ${rivals} are back, all on one stage. Everyone has their own poll, starting at ${state.rules.start}%.</p>
       <ul class="fw-rules">
         <li><b>Talk yourself up</b> (praise or pandering) to raise your own poll.</li>
-        <li><b>Name a rival</b> to attack them: their poll drops and yours rises a little. Pick who your “my opponent” cards are aimed at, and they'll name that rival. Aimed at everyone (or with “All of the other candidates”), they hit every rival half as hard.</li>
+        <li><b>Name a rival</b> to attack them: their poll drops and yours rises a little. When you play a “my opponent” card, you pick which rival it means. “All of them” hits every rival half as hard.</li>
         <li><b>🔦 Spotlight:</b> attacks on the front-runner hit 1.5× harder. So does everyone else's.</li>
         <li><b>First to ${state.rules.threshold}%</b> wins on the spot. Otherwise the best poll after ${state.rules.questions} questions wins. Each question, the trailing candidates speak first and the front-runner last.</li>
         <li>Your cards are yours alone this time: nobody can take them, and you can take a card back before you deliver. No action cards.</li>
@@ -203,13 +221,15 @@ export function openFourWay(m: FourWayMount): void {
   function render(): void {
     const qLabel = `Question ${Math.min(state.q + 1, state.rules.questions)} of ${state.rules.questions}`;
     m.app.innerHTML = `
-      <h1><span class="tstar">✦</span>🏛️ MY OPPONENT KICKS PUPPIES 🏛️<span class="tstar">✦</span></h1>
-      <div class="title-sub">The 4-Way Debate (prototype)</div>
+      <div class="title-sub fw-title">🎤 The 4-Way Debate (prototype)</div>
       <div class="fw-wrap">
-        <div class="fw-question"><span class="fw-q">${qLabel} · ${esc(state.topicLabel)}</span><div>${esc(state.question)}</div></div>
         ${pollsHtml()}
-        ${feedHtml()}
-        ${screen === 'debate' ? playAreaHtml() : ''}
+        <div class="fw-stage">
+          <div class="fw-question"><span class="fw-q">${qLabel} · ${esc(state.topicLabel)}</span><div>${esc(state.question)}</div></div>
+          ${latestHtml()}
+          ${screen === 'debate' ? playAreaHtml() : ''}
+        </div>
+        ${earlierHtml()}
         <button class="ghost fw-leave" id="fwExit2">Leave the 4-way debate</button>
       </div>
       ${screen === 'intro' ? introHtml() : ''}

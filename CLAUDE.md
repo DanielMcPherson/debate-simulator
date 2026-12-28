@@ -854,8 +854,12 @@ or it drags.
   on the front-runner; flops cost the speaker. Speaking order = **standings** (trailing first, leader
   last — sim exp I: removes the last-word swing, keeps a ~20-pt skill edge). Name chips: each rival,
   everyone, the voters, yourself (virtual, reusable). Uncontested: own hand (5) + a private deal (6)
-  from the shared glue; **Take back** a card before delivering. **Aim (2026-12-27, Daniel's first
-  play):** a picker sets who the player's own "my opponent" cards hit (default everyone, half as hard);
+  built per question (`dealFor`: 2 insults so a named rival can be attacked, 1 boast/open verb, 1
+  noun, 1 joiner, each leaning 4:1 toward the question's topic); **Take back** a card before
+  delivering. Hand 4 + deal 5 show as ONE "your cards" row (Daniel, 2026-12-27: the hand/deal split
+  read as noise). Screen order: polls → stage (question, the latest statement, your build area) →
+  earlier statements, so the question is always next to your cards. **Aim:** when the player's line
+  holds a "my opponent" card, a "Who is my opponent?" row appears (default all of them, half as hard);
   `aimCard` renames the phrase wherever it sits ("…backing Mayor Buck Passer's campaign", "Mayor Buck
   Passer, my crooked, do-nothing opponent,") for bots and the player alike, so a line never says
   "my opponent" while aimed at one rival.

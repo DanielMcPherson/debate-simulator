@@ -49,8 +49,8 @@ export const FOURWAY_RULES: FourWayRules = {
   allShare: 0.5,
   allSelf: 0.1,
   spotlight: 1.5,
-  handSize: 5,
-  dealSize: 6,
+  handSize: 4,
+  dealSize: 5,
 };
 
 /** The default rematch roster: three opponents beaten earlier in the campaign, one per style. */
@@ -80,7 +80,6 @@ export interface Candidate {
   opponent?: Opponent;
   bar: number;
   deck: Card[];
-  supply: Card[]; // the shared-glue deck this candidate's private deal comes from
   hand: Card[];
   deal: Card[];
 }
@@ -112,6 +111,41 @@ function glueCards(): Card[] {
   return content(buildSharedDeck());
 }
 
+/** A question's private deal, built to be usable: two insults (so a named rival can actually
+ *  be attacked), one boast or open verb, one noun, and one joiner (connector, aside or
+ *  finisher), each drawn with a strong lean toward cards on the question's topic. */
+let glueCache: Card[] | undefined;
+let dealSerial = 0;
+function dealFor(state: FourWayState, rng: () => number): Card[] {
+  const onTopic = (c: Card) => !!c.topics?.includes(state.topicId);
+  const pick = (pool: Card[], taken: Set<string>): Card | undefined => {
+    const opts = pool.filter((c) => !taken.has(c.id));
+    if (!opts.length) return undefined;
+    const w = opts.map((c) => (onTopic(c) ? 4 : 1));
+    let r = rng() * w.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < opts.length; i++) if ((r -= w[i]) < 0) return opts[i];
+    return opts[opts.length - 1];
+  };
+  const GLUE = (glueCache ??= glueCards());
+  const pred = (f: (c: Card) => boolean) => GLUE.filter((c) => c.role === 'predicate' && f(c));
+  const buckets: Card[][] = [
+    pred((c) => !c.open && (c.sentiment ?? 0) < 0),
+    pred((c) => !c.open && (c.sentiment ?? 0) < 0),
+    pred((c) => !!c.open || (c.sentiment ?? 0) > 0),
+    GLUE.filter((c) => c.role === 'np'),
+    GLUE.filter((c) => c.role === 'connector' || c.role === 'modifier' || c.role === 'intensifier'),
+  ];
+  const taken = new Set<string>();
+  const out: Card[] = [];
+  for (const b of buckets.slice(0, Math.max(state.rules.dealSize, 0))) {
+    const c = pick(b, taken);
+    if (!c) continue;
+    taken.add(c.id);
+    out.push({ ...c, id: `${c.id.split('#')[0]}#d${dealSerial++}` });
+  }
+  return out;
+}
+
 /** Cards that are not part of a sentence (power-ups) stay out of the 4-way. */
 const content = (cards: Card[]) => cards.filter((c) => c.role !== 'powerup');
 
@@ -136,7 +170,6 @@ export function createFourWay(opts: FourWayOptions = {}): FourWayState {
   const seed = opts.seed ?? Math.floor(Math.random() * 2 ** 31);
   const rules = { ...FOURWAY_RULES, ...opts.rules };
   const rng = makeRng(seed);
-  const glue = () => shuffle(glueCards(), rng);
   const rivals = (opts.rivals ?? FOURWAY_ROSTER).slice(0, 3);
   const candidates: Candidate[] = [
     {
@@ -145,7 +178,6 @@ export function createFourWay(opts: FourWayOptions = {}): FourWayState {
       isPlayer: true,
       bar: rules.start,
       deck: shuffle(content(opts.playerDeck ?? buildPrivateDeck()), rng),
-      supply: glue(),
       hand: [],
       deal: [],
     },
@@ -159,8 +191,7 @@ export function createFourWay(opts: FourWayOptions = {}): FourWayState {
         opponent: o,
         bar: rules.start,
         deck: shuffle(content(buildPrivateDeck(o.style, o.id)), rng),
-        supply: glue(),
-        hand: [],
+          hand: [],
         deal: [],
       };
     }),
@@ -200,13 +231,13 @@ function startQuestion(state: FourWayState): void {
   for (const c of state.candidates) {
     c.deal = [];
     draw(c.deck, c.hand, state.rules.handSize);
-    if (c.supply.length < state.rules.dealSize) c.supply.push(...shuffle(glueCards(), rng));
-    draw(c.supply, c.deal, state.rules.dealSize);
+    c.deal = dealFor(state, rng);
   }
   // Trailing candidates speak first, the front-runner last; ties go by a rotating seat order.
   const rot = state.candidates.map((_, i) => (i + state.q) % state.candidates.length);
   state.order = rot.slice().sort((a, b) => state.candidates[a].bar - state.candidates[b].bar);
   state.turn = 0;
+  state.aim = CHIP_ALL;
   state.line = [];
   state.lineFrom = [];
   state.lineOrig = [];
@@ -243,16 +274,24 @@ function chipFor(c: Candidate): Card {
   return { id: `fw_name_${c.id}`, role: 'np', text: c.name, side: 'opponent', sentiment: -1, person: 3, number: 'sing', proper: true, targetId: c.id };
 }
 
-/** Aim the player's own "my opponent" cards at a rival (by id) or at everyone ('all'). */
+/** Say who the "my opponent" cards in the player's statement mean: a rival (by id) or
+ *  everyone ('all'). Re-aims the cards already in the line, and any added after. */
 export function setAim(state: FourWayState, id: string): void {
-  if (id === CHIP_ALL || state.candidates.some((c, i) => i > 0 && c.id === id)) state.aim = id;
+  if (!(id === CHIP_ALL || state.candidates.some((c, i) => i > 0 && c.id === id))) return;
+  state.aim = id;
+  const t = aimTarget(state);
+  state.line = state.line.map((c, i) => (state.lineFrom[i] === 'chip' ? c : aimCard(state.lineOrig[i] ?? c, t)));
+}
+/** Does the player's statement hold a "my opponent" card that needs a target? */
+export function lineNeedsAim(state: FourWayState): boolean {
+  return state.lineOrig.some((c, i) => state.lineFrom[i] !== 'chip' && c.role === 'np' && c.side === 'opponent' && !c.targetId);
 }
 function aimTarget(state: FourWayState): Candidate | undefined {
   return state.aim === CHIP_ALL ? undefined : state.candidates.find((c) => c.id === state.aim);
 }
 
-/** Everything the player can add right now (hand, deal, chips). Hand and deal cards come back
- *  aimed: a "my opponent" card names the rival the player is aiming at. */
+/** Everything the player can add right now (hand, deal, chips). A "my opponent" card is aimed
+ *  as it goes into the line (see setAim). */
 export function playerOptions(state: FourWayState): { card: Card; from: 'hand' | 'deal' | 'chip'; orig?: Card }[] {
   const out: { card: Card; from: 'hand' | 'deal' | 'chip'; orig?: Card }[] = [];
   const me = state.candidates[0];

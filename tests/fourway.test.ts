@@ -15,6 +15,7 @@ import {
   step,
   setAim,
   aimCard,
+  lineNeedsAim,
   FOURWAY_RULES,
   type FourWayState,
 } from '../src/engine/fourway';
@@ -102,6 +103,31 @@ describe('4-way debate — routing', () => {
     const st = playerEnd(s)!;
     expect(st.text).toMatch(/^Lt\. Gov\. Chip Vainwright kicks puppies/);
     expect(st.aims).toEqual([2]);
+  });
+
+  it('naming who "my opponent" is re-aims the cards already in the statement', () => {
+    const s = createFourWay({ seed: 13 });
+    while (speakerNow(s) !== 0) step(s);
+    const me = s.candidates[0];
+    me.hand = [{ ...card('s_opp'), id: 's_opp#u1' }, { ...card('p_kick_pup'), id: 'p_kick_pup#u2' }];
+    playerAdd(s, 's_opp#u1');
+    expect(lineNeedsAim(s)).toBe(true);
+    setAim(s, 'mudslinger');
+    expect(s.line[0].text).toBe('D.A. Sal Mudslinger');
+    setAim(s, 'all');
+    expect(s.line[0].text).toBe('My opponent');
+  });
+
+  it('every question deals insults (to attack with) and leans toward the topic', () => {
+    let topical = 0, total = 0;
+    for (let seed = 1; seed <= 30; seed++) {
+      const s = createFourWay({ seed });
+      const deal = s.candidates[0].deal;
+      expect(deal.filter((c) => c.role === 'predicate' && !c.open && (c.sentiment ?? 0) < 0).length).toBeGreaterThanOrEqual(2);
+      topical += deal.filter((c) => c.topics?.includes(s.topicId)).length;
+      total += deal.length;
+    }
+    expect(topical / total).toBeGreaterThan(0.2);
   });
 
   it('attacks on the front-runner hit harder (spotlight)', () => {
