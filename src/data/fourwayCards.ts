@@ -137,7 +137,7 @@ export const FW_ASIDES: Card[] = [
 
 export const FW_FINISHERS: Card[] = [
   fin('fw_x_three', "and that's three for three", 1.4),
-  fin('fw_x_record', 'Let the record show', 1.4),
+  fin('fw_x_history', "and that's going straight into the history books", 1.4),
   fin('fw_x_warm', "and I'm not even warmed up yet", 1.4),
   fin('fw_x_writedown', 'Write that down, all three of you', 1.5),
   fin('fw_x_podiums', 'and every other podium up here knows it', 1.5),
