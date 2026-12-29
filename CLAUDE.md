@@ -873,6 +873,14 @@ or it drags.
   play does best and no single habit dominates. A 3-insult/2-boast mix had made ganging up on the
   leader the best habit and self-praise the worst, so the mix is even now. Rivals: Passer and
   Mudslinger win most often, Vainwright least.
+  **2026-12-29 second pass (Daniel: more cards, a recap after each question, "Earlier" confusing):**
+  the set roughly doubled (44 insults, 24 boasts/panders, 23 asides, 12 finishers, 10 everyone-else
+  wordings) and `dealFor` never deals a card twice to the same candidate in one debate while the set
+  lasts (`Candidate.dealt`). After the last speaker the engine sets `awaitingNext`; the screen shows a
+  recap (every answer + each poll's before → after) until `nextQuestion()`. The stage now lists only
+  the current question's answers, in speaking order (the cross-question "Earlier" list is gone); the
+  end screen keeps the last question's answers under a fold. Agreement: "has…/is…" insults conjugate
+  (pc 'have'/'be') so the plural everyone-else button reads right.
   `aimCard` renames the phrase wherever it sits ("…backing Mayor Buck Passer's campaign", "Mayor Buck
   Passer, my crooked, do-nothing opponent,") for bots and the player alike, so a line never says
   "my opponent" while aimed at one rival.

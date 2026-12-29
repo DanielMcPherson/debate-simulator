@@ -12,6 +12,8 @@ import {
   botSpeak,
   setAim,
   lineNeedsAim,
+  nextQuestion,
+  questionStatements,
   speakerNow,
   frontRunner,
   type FourWayState,
@@ -61,12 +63,13 @@ export function openFourWay(m: FourWayMount): void {
   function schedule(): void {
     window.clearTimeout(timer);
     if (screen !== 'debate') return;
-    const now = speakerNow(state);
-    if (now === undefined) {
+    if (state.winner !== undefined) {
       screen = 'end';
       render();
       return;
     }
+    const now = speakerNow(state);
+    if (now === undefined) return; // the question's recap is up; its button moves on
     if (now !== 0) {
       timer = window.setTimeout(() => {
         botSpeak(state);
@@ -121,16 +124,35 @@ export function openFourWay(m: FourWayMount): void {
     </div>`;
   }
 
-  /** The statement just made, shown on the stage under the question. */
-  function latestHtml(): string {
-    const s = state.history[state.history.length - 1];
-    return s ? sayHtml(s, true) : '';
+  /** This question's statements so far, in speaking order. */
+  function thisQuestionHtml(): string {
+    const said = questionStatements(state);
+    return said.length ? `<div class="fw-feed">${said.map((x) => sayHtml(x)).join('')}</div>` : '';
   }
 
-  /** Everything said before the latest statement, newest first. */
-  function earlierHtml(): string {
-    const older = state.history.slice(0, -1).slice(-6).reverse();
-    return older.length ? `<div class="fw-row-label">Earlier</div><div class="fw-feed">${older.map((s) => sayHtml(s)).join('')}</div>` : '';
+  /** Everyone's answer to question q and how the polls moved over it. */
+  function recapBody(q: number): string {
+    const said = questionStatements(state, q);
+    const start = state.qStartBars;
+    const rows = state.candidates
+      .map((c, i) => ({ c, i, d: c.bar - (start[i] ?? c.bar) }))
+      .sort((a, b) => b.c.bar - a.c.bar)
+      .map(({ c, i, d }) => {
+        const sign = d > 0.05 ? `<span class="fw-eff up">+${pts(d)}</span>` : d < -0.05 ? `<span class="fw-eff down">−${pts(d)}</span>` : '<span class="fw-eff">no change</span>';
+        return `<tr${i === 0 ? ' class="you"' : ''}><td>${esc(i === 0 ? 'You' : c.name)}</td><td>${Math.round(start[i] ?? c.bar)}% → <b>${Math.round(c.bar)}%</b></td><td>${sign}</td></tr>`;
+      })
+      .join('');
+    return `<div class="fw-recap-q">“${esc(state.question)}”</div>
+      <div class="fw-feed">${said.map((x) => sayHtml(x)).join('')}</div>
+      <table class="fw-recap-polls"><tbody>${rows}</tbody></table>`;
+  }
+
+  function recapHtml(): string {
+    return `<div class="modal-backdrop"><div class="modal fw-intro fw-recap">
+      <div class="modal-title" style="color:var(--gold)">Question ${state.q + 1} of ${state.rules.questions}: the results</div>
+      ${recapBody(state.q)}
+      <button class="action" id="fwNext">Next question ▶</button>
+    </div></div>`;
   }
 
   function cardBtn(c: Card): string {
@@ -213,6 +235,7 @@ export function openFourWay(m: FourWayMount): void {
       <div class="modal-title" style="color:var(--gold)">${title}</div>
       <p>${how}</p>
       <ol class="fw-rules">${standings}</ol>
+      <details class="fw-last"><summary>The last question's answers</summary>${recapBody(state.q)}</details>
       <button class="action" id="fwAgain">Play another 4-way ▶</button>
       <button class="ghost" id="fwExit">Back to the campaign</button>
     </div></div>`;
@@ -226,14 +249,14 @@ export function openFourWay(m: FourWayMount): void {
         ${pollsHtml()}
         <div class="fw-stage">
           <div class="fw-question"><span class="fw-q">${qLabel} · ${esc(state.topicLabel)}</span><div>${esc(state.question)}</div></div>
-          ${latestHtml()}
+          ${thisQuestionHtml()}
           ${screen === 'debate' ? playAreaHtml() : ''}
         </div>
-        ${earlierHtml()}
         <button class="ghost fw-leave" id="fwExit2">Leave the 4-way debate</button>
       </div>
       ${screen === 'intro' ? introHtml() : ''}
       ${screen === 'end' ? endHtml() : ''}
+      ${screen === 'debate' && state.awaitingNext ? recapHtml() : ''}
     `;
     wire();
   }
@@ -257,6 +280,11 @@ export function openFourWay(m: FourWayMount): void {
     });
     q('#fwExit')?.addEventListener('click', exit);
     q('#fwExit2')?.addEventListener('click', exit);
+    q('#fwNext')?.addEventListener('click', () => {
+      nextQuestion(state);
+      render();
+      schedule();
+    });
     q('#fwUndo')?.addEventListener('click', () => {
       playerUndo(state);
       render();

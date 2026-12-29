@@ -13,6 +13,8 @@ import {
   botStatement,
   autoPlay,
   step,
+  nextQuestion,
+  questionStatements,
   setAim,
   aimCard,
   lineNeedsAim,
@@ -151,6 +153,23 @@ describe('4-way debate — routing', () => {
     expect(s.candidates[1].hand.length).toBe(FOURWAY_RULES.handSize);
   });
 
+  it('nothing is dealt twice to the player in one debate while the set lasts', () => {
+    const s = createFourWay({ seed: 16 });
+    const ids: string[] = [];
+    for (let q = 0; q < FOURWAY_RULES.questions && s.winner === undefined; q++) {
+      ids.push(...s.candidates[0].deal.filter((c) => c.role !== 'connector').map((c) => c.id.split('#')[0]));
+      while (!s.awaitingNext && s.winner === undefined) step(s);
+      nextQuestion(s);
+    }
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('a plural "everyone else" never reads "has" or "is"', () => {
+    const s = createFourWay({ seed: 17 });
+    const all = chip(s, 0, 'all');
+    for (const a of FW_ATTACKS) expect(routeStatement(s, 0, [all, a]).text, a.id).not.toMatch(new RegExp(`^${all.text} (has|is) `));
+  });
+
   it('every question deals insults (to attack with) and leans toward the topic', () => {
     let topical = 0, total = 0;
     for (let seed = 1; seed <= 30; seed++) {
@@ -232,8 +251,14 @@ describe('4-way debate — turns', () => {
     const s = createFourWay({ seed: 12 });
     s.candidates[2].bar = 42; // short of the line, so nobody wins during question 1
     s.candidates[0].bar = 20;
-    for (let k = 0; k < 4; k++) step(s); // the player passes; question 2 is then ordered from the bars
+    for (let k = 0; k < 4; k++) step(s); // the player passes
+    // Everyone has answered: the debate waits on the recap, then question 2 is ordered from the bars.
+    expect(s.awaitingNext).toBe(true);
+    expect(speakerNow(s)).toBeUndefined();
+    expect(questionStatements(s, 0).length).toBe(4);
+    nextQuestion(s);
     expect(s.q).toBe(1);
+    expect(s.qStartBars).toEqual(s.candidates.map((c) => c.bar));
     const bars = s.order.map((i) => s.candidates[i].bar);
     expect(bars).toEqual(bars.slice().sort((x, y) => x - y));
   });

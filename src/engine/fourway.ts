@@ -69,6 +69,7 @@ export interface Effect {
 
 export interface FourWayStatement {
   speaker: number;
+  q: number; // the question it answered (0-based)
   text: string;
   line: Card[];
   delta: number; // the normal statement score, toward the speaker
@@ -88,6 +89,7 @@ export interface Candidate {
   deck: Card[];
   hand: Card[];
   deal: Card[];
+  dealt: string[]; // 4-way card ids already dealt to this candidate this debate (no repeats)
 }
 
 export interface FourWayState {
@@ -105,6 +107,9 @@ export interface FourWayState {
   /** Who the player's own "my opponent" cards are aimed at: a rival's id, or 'all'. */
   aim: string;
   history: FourWayStatement[];
+  /** Everyone has answered this question: the UI shows the recap until nextQuestion(). */
+  awaitingNext: boolean;
+  qStartBars: number[]; // the polls when this question opened (for the recap's changes)
   winner?: number; // candidate index, or -1 for a tie at the top
   byThreshold?: boolean;
   seed: number;
@@ -117,10 +122,13 @@ export interface FourWayState {
  *  every question, and nobody else can take them. */
 let dealSerial = 0;
 const JOINERS = ['c_and', 'c_but', 'c_because', 'c_therefore', 'c_which', 'c_seeing', 'c_plus', 'c_however'];
-function dealFor(state: FourWayState, rng: () => number): Card[] {
+function dealFor(state: FourWayState, who: Candidate, rng: () => number): Card[] {
   const onTopic = (c: Card) => !!c.topics?.includes(state.topicId);
+  const seen = new Set(who.dealt);
   const pick = (pool: Card[], taken: Set<string>): Card | undefined => {
-    const opts = pool.filter((c) => !taken.has(c.id));
+    // Nothing dealt twice in a debate while the pool lasts (connectors are always fair game).
+    const fresh = pool.filter((c) => !taken.has(c.id) && (c.role === 'connector' || !seen.has(c.id)));
+    const opts = fresh.length ? fresh : pool.filter((c) => !taken.has(c.id));
     if (!opts.length) return undefined;
     const w = opts.map((c) => (onTopic(c) ? 4 : 1));
     let r = rng() * w.reduce((a, b) => a + b, 0);
@@ -139,6 +147,7 @@ function dealFor(state: FourWayState, rng: () => number): Card[] {
     const c = pick(b, taken);
     if (!c) continue;
     taken.add(c.id);
+    who.dealt.push(c.id);
     out.push({ ...c, id: `${c.id.split('#')[0]}#d${dealSerial++}` });
   }
   return out;
@@ -178,6 +187,7 @@ export function createFourWay(opts: FourWayOptions = {}): FourWayState {
       deck: shuffle(content(opts.playerDeck ?? buildPrivateDeck()), rng),
       hand: [],
       deal: [],
+      dealt: [],
     },
     ...rivals.map((id) => {
       const o = OPPONENTS.find((x) => x.id === id);
@@ -191,6 +201,7 @@ export function createFourWay(opts: FourWayOptions = {}): FourWayState {
         deck: shuffle(content(buildPrivateDeck(o.style, o.id)), rng),
           hand: [],
         deal: [],
+        dealt: [],
       };
     }),
   ];
@@ -208,6 +219,8 @@ export function createFourWay(opts: FourWayOptions = {}): FourWayState {
     lineOrig: [],
     aim: 'all',
     history: [],
+    awaitingNext: false,
+    qStartBars: [],
     seed,
     rngState: Math.floor(rng() * 2 ** 31),
   };
@@ -229,12 +242,13 @@ function startQuestion(state: FourWayState): void {
   for (const c of state.candidates) {
     c.deal = [];
     if (!c.isPlayer) draw(c.deck, c.hand, state.rules.handSize); // the player plays the 4-way cards alone
-    c.deal = dealFor(state, rng);
+    c.deal = dealFor(state, c, rng);
   }
   // Trailing candidates speak first, the front-runner last; ties go by a rotating seat order.
   const rot = state.candidates.map((_, i) => (i + state.q) % state.candidates.length);
   state.order = rot.slice().sort((a, b) => state.candidates[a].bar - state.candidates[b].bar);
   state.turn = 0;
+  state.qStartBars = state.candidates.map((c) => c.bar);
   state.aim = CHIP_ALL;
   state.line = [];
   state.lineFrom = [];
@@ -243,7 +257,20 @@ function startQuestion(state: FourWayState): void {
 
 /** Whose turn it is (candidate index), or undefined once the debate is over. */
 export function speakerNow(state: FourWayState): number | undefined {
-  return state.winner === undefined ? state.order[state.turn] : undefined;
+  return state.winner === undefined && !state.awaitingNext ? state.order[state.turn] : undefined;
+}
+
+/** After the recap, open the next question. */
+export function nextQuestion(state: FourWayState): void {
+  if (!state.awaitingNext || state.winner !== undefined) return;
+  state.awaitingNext = false;
+  state.q += 1;
+  startQuestion(state);
+}
+
+/** This question's statements so far, in speaking order. */
+export function questionStatements(state: FourWayState, q = state.q): FourWayStatement[] {
+  return state.history.filter((h) => h.q === q);
 }
 
 /** The front-runner: the single highest bar (undefined while tied at the top). */
@@ -423,7 +450,7 @@ export function botSpeak(state: FourWayState): FourWayStatement | undefined {
 const clamp = (v: number) => Math.max(0, Math.min(100, v));
 
 /** Score a statement and route it into the bars (pure — returns the effects). */
-export function routeStatement(state: FourWayState, speaker: number, line: Card[]): Omit<FourWayStatement, 'speaker' | 'line'> {
+export function routeStatement(state: FourWayState, speaker: number, line: Card[]): Omit<FourWayStatement, 'speaker' | 'line' | 'q'> {
   const r = state.rules;
   const text = line.length ? renderSentence(line) : '(says nothing)';
   if (!line.length) return { text, delta: 0, label: 'Silence', effects: [], aims: [], flop: false, spotlight: false };
@@ -472,7 +499,7 @@ export function routeStatement(state: FourWayState, speaker: number, line: Card[
 function deliver(state: FourWayState, speaker: number, line: Card[]): FourWayStatement {
   const res = routeStatement(state, speaker, line);
   for (const e of res.effects) state.candidates[e.idx].bar = clamp(state.candidates[e.idx].bar + e.change);
-  const st: FourWayStatement = { speaker, line, ...res };
+  const st: FourWayStatement = { speaker, q: state.q, line, ...res };
   state.history.push(st);
   // Spent cards are gone; a crossed line ends the debate on the spot.
   if (state.candidates[speaker].bar >= state.rules.threshold) {
@@ -482,9 +509,8 @@ function deliver(state: FourWayState, speaker: number, line: Card[]): FourWaySta
   }
   state.turn += 1;
   if (state.turn >= state.order.length) {
-    state.q += 1;
-    if (state.q >= state.rules.questions) finish(state);
-    else startQuestion(state);
+    if (state.q + 1 >= state.rules.questions) finish(state);
+    else state.awaitingNext = true; // everyone has answered: recap, then nextQuestion()
   }
   return st;
 }
@@ -500,6 +526,10 @@ function finish(state: FourWayState): void {
 /** Whoever is up speaks once: a bot plans its line; the player's line comes from `playerLine`
  *  (tests + balance checks — the UI uses playerAdd/playerEnd instead). */
 export function step(state: FourWayState, playerLine: (s: FourWayState) => Card[] = () => []): FourWayStatement | undefined {
+  if (state.awaitingNext) {
+    nextQuestion(state);
+    return undefined;
+  }
   const i = speakerNow(state);
   if (i === undefined) return undefined;
   if (i !== 0) return botSpeak(state);
