@@ -19,7 +19,9 @@ import {
   FOURWAY_RULES,
   type FourWayState,
 } from '../src/engine/fourway';
-import { findDef } from '../src/data/cards';
+import { findDef, ALL, REWARDS } from '../src/data/cards';
+import { FW_CARDS, FW_ATTACKS, FW_BOASTS, FW_ASIDES } from '../src/data/fourwayCards';
+import { isComplete } from '../src/engine/grammar';
 import { plan } from '../src/engine/ai';
 import type { Card } from '../src/engine/types';
 
@@ -116,6 +118,37 @@ describe('4-way debate — routing', () => {
     expect(s.line[0].text).toBe('D.A. Sal Mudslinger');
     setAim(s, 'all');
     expect(s.line[0].text).toBe('My opponent');
+  });
+
+  it('the 4-way cards are their own set: every line they make is grammatical, and none leak into the 1v1 game', () => {
+    const s = createFourWay({ seed: 14 });
+    const ids = new Set([...ALL, ...REWARDS].map((c) => c.id));
+    expect(FW_CARDS.some((c) => ids.has(c.id))).toBe(false);
+    for (const target of ['passer', 'all']) {
+      for (const a of FW_ATTACKS) {
+        for (const m of [undefined, ...FW_ASIDES]) {
+          const line = [chip(s, 0, target), ...(m ? [m] : []), a];
+          expect(isComplete(line), `${m?.id} ${a.id}`).toBe(true);
+          const text = routeStatement(s, 0, line).text;
+          expect(text, text).not.toMatch(/,\s*,|\s{2}|,\./);
+        }
+      }
+    }
+    for (const b of FW_BOASTS) {
+      const line = [nameChips(s, 0).find((c) => c.id === 'fw_me')!, b];
+      expect(change(routeStatement(s, 0, line), 0), b.id).toBeGreaterThan(0);
+    }
+    // a plural "everyone else" agrees with a conjugating aside
+    expect(routeStatement(s, 0, [chip(s, 0, 'all'), FW_ASIDES.find((c) => c.id === 'fw_m_nodding')!, FW_ATTACKS[0]]).text).toMatch(/who have been nodding off/);
+  });
+
+  it('the player is dealt only 4-way cards, fresh each question; rivals keep a few of their own', () => {
+    const s = createFourWay({ seed: 15 });
+    expect(s.candidates[0].hand).toEqual([]);
+    const fw = new Set(FW_CARDS.map((c) => c.id));
+    expect(s.candidates[0].deal.filter((c) => !fw.has(c.id.split('#')[0])).every((c) => c.role === 'connector')).toBe(true);
+    expect(s.candidates[0].deal.length).toBe(FOURWAY_RULES.dealSize);
+    expect(s.candidates[1].hand.length).toBe(FOURWAY_RULES.handSize);
   });
 
   it('every question deals insults (to attack with) and leans toward the topic', () => {

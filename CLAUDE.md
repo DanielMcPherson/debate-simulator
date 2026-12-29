@@ -860,6 +860,19 @@ or it drags.
   read as noise). Screen order: polls → stage (question, the latest statement, your build area) →
   earlier statements, so the question is always next to your cards. **Aim:** when the player's line
   holds a "my opponent" card, a "Who is my opponent?" row appears (default all of them, half as hard);
+  **4-WAY-ONLY CARDS (2026-12-29, Daniel: "a completely different batch of cards… make new funny
+  statements that haven't been available in the main game"):** `src/data/fourwayCards.ts` — 20
+  insults, 10 boasts/panders, 10 asides (8 nasty, incl. appositives like "as crooked a politician as
+  ever walked the earth"; conjugating ones agree with a plural "everyone else"), 5 finishers, and 6
+  rotating wordings of the everyone-else button ("All of the other idiots on this stage", "The three
+  stooges standing next to me", …). The player's 4-way hand is ONLY these, dealt fresh each question
+  (`rules.mix`: 3 insults, 3 boasts, 1 nasty aside, 1 kind aside + a connector + a finisher); rivals
+  get the same deal plus 3 of their own signature cards. Balance check (engine play, 100 debates
+  each, crude test players): always self-praise 15%, always attack the leader 21%, "praise
+  yourself, but attack the leader once they're close or ahead" 26% (fair share 25%) — the mixed
+  play does best and no single habit dominates. A 3-insult/2-boast mix had made ganging up on the
+  leader the best habit and self-praise the worst, so the mix is even now. Rivals: Passer and
+  Mudslinger win most often, Vainwright least.
   `aimCard` renames the phrase wherever it sits ("…backing Mayor Buck Passer's campaign", "Mayor Buck
   Passer, my crooked, do-nothing opponent,") for bots and the player alike, so a line never says
   "my opponent" while aimed at one rival.

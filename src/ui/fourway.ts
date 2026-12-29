@@ -191,7 +191,7 @@ export function openFourWay(m: FourWayMount): void {
         <li><b>Name a rival</b> to attack them: their poll drops and yours rises a little. When you play a “my opponent” card, you pick which rival it means. “All of them” hits every rival half as hard.</li>
         <li><b>🔦 Spotlight:</b> attacks on the front-runner hit 1.5× harder. So does everyone else's.</li>
         <li><b>First to ${state.rules.threshold}%</b> wins on the spot. Otherwise the best poll after ${state.rules.questions} questions wins. Each question, the trailing candidates speak first and the front-runner last.</li>
-        <li>Your cards are yours alone this time: nobody can take them, and you can take a card back before you deliver. No action cards.</li>
+        <li><b>New cards, just for this stage:</b> each question deals you a fresh hand of insults, boasts, nasty asides and finishers. Nobody can take them, so build the best line you can, and take a card back if you change your mind. No action cards.</li>
       </ul>
       <p class="muted">A prototype for testing. Nothing here affects your campaign.</p>
       <button class="action" id="fwStart">Take the stage ▶</button>

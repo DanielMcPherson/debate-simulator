@@ -1,0 +1,104 @@
+// Cards written for the 4-WAY DEBATE only (2026-12-29, Daniel after his first plays: "use the
+// 4-way debate as a chance to make new funny statements that haven't been available in the main
+// game"). Nobody can steal a card here, so the fun is "what's the best statement I can assemble
+// from these" — long, aimed lines like "Mayor Buck Passer, who I can tell you smells far worse in
+// person than you would imagine, will destroy this great nation and would sell your children to a
+// foreign sweatshop."
+//
+// The player's 4-way hand is dealt fresh from these each question (no campaign deck); rivals get
+// a few of their own signature cards on top. Rival NAMES and the "everyone else" subject come from
+// the name buttons (src/engine/fourway.ts nameChips), so this file holds no subjects of its own
+// except the rotating "everyone else" wordings. Not in ALL/REWARDS: they never reach the 1v1 game.
+import type { Card } from '../engine/types';
+
+type Extra = { topics?: string[]; ceiling?: number };
+
+/** A predicate that conjugates ("smell" → "smells"/"smell"). */
+const pc = (id: string, lead: string, post: string, sentiment: number, e: Extra = {}): Card => ({
+  id, role: 'predicate', lead, post, sentiment, topics: e.topics, ceiling: e.ceiling,
+});
+/** A predicate used verbatim for every subject (modal phrasings: "will…", "would…"). */
+const pi = (id: string, text: string, sentiment: number, e: Extra = {}): Card => ({
+  id, role: 'predicate', text, invariant: true, sentiment, topics: e.topics, ceiling: e.ceiling,
+});
+/** An aside written out in full, pronoun included ("who…", or an appositive "as crooked a…"). */
+const aside = (id: string, text: string, sentiment: number, e: Extra = {}): Card => ({
+  id, role: 'modifier', text, invariant: true, sentiment, topics: e.topics, ceiling: e.ceiling,
+});
+/** An aside whose verb agrees with the name it follows ("who has…" / "who have…"). */
+const md = (id: string, lead: string, post: string, sentiment: number, e: Extra & { pre?: string } = {}): Card => ({
+  id, role: 'modifier', lead, post, pre: e.pre, sentiment, rel: 'who', topics: e.topics, ceiling: e.ceiling,
+});
+const fin = (id: string, text: string, factor: number): Card => ({ id, role: 'intensifier', text, factor });
+
+/** Insults: aim them with a rival's name (or "everyone else"). */
+export const FW_ATTACKS: Card[] = [
+  pi('fw_a_destroy', 'will destroy this great nation', -3, { topics: ['freedom'] }),
+  pi('fw_a_sweatshop', 'would sell your children to a foreign sweatshop', -4, { topics: ['children'], ceiling: 4 }),
+  pi('fw_a_houseplant', 'would lose a debate to a houseplant', -3, { topics: ['jackass'] }),
+  pi('fw_a_map', "couldn't find this state on a map of this state", -3, { topics: ['record'] }),
+  pc('fw_a_water', 'be', 'only here for the free bottled water', -2, { topics: ['opponent'] }),
+  pc('fw_a_spokelast', 'agree', 'with whoever spoke last', -2, { topics: ['opponent'] }),
+  pc('fw_a_sandwich', 'think', 'a filibuster is a kind of sandwich', -2, { topics: ['record'] }),
+  pc('fw_a_tuesday', 'vote', 'against Tuesday', -2, { topics: ['jackass'] }),
+  pi('fw_a_cereal', 'has been reading answers off the back of a cereal box', -3, { topics: ['record'] }),
+  pi('fw_a_tollbooth', 'would put a toll booth on the Fourth of July', -3, { topics: ['freedom'] }),
+  pc('fw_a_cat', 'want', "to tax your grandmother's cat", -3, { topics: ['economy'] }),
+  pi('fw_a_coupon', 'would trade our veterans for a coupon book', -4, { topics: ['security'], ceiling: 4 }),
+  pc('fw_a_podium', 'be', 'the reason this debate needed a fourth podium', -2, { topics: ['opponent'] }),
+  pi('fw_a_cart', 'has never once returned a shopping cart', -3, { topics: ['jackass'] }),
+  pi('fw_a_cutout', 'would guard the border with a cardboard cutout', -3, { topics: ['security'] }),
+  pc('fw_a_deficit', 'keep', 'a framed photo of the deficit on the nightstand', -2, { topics: ['economy'] }),
+  pc('fw_a_bakesale', 'cheat', 'at the church bake sale', -3, { topics: ['pander'] }),
+  pi('fw_a_recess', 'will cancel recess, forever', -3, { topics: ['children'] }),
+  pc('fw_a_garage', 'smell', 'faintly of a parking garage', -2, { topics: ['jackass'] }),
+  pi('fw_a_minimum', 'would raise the minimum wage to eleven cents', -3, { topics: ['economy'] }),
+];
+
+/** Boasts and panders: for "I" (boasts) or "The voters" (panders). */
+export const FW_BOASTS: Card[] = [
+  pc('fw_b_adult', 'be', 'the only adult on this stage', 3, { topics: ['record'] }),
+  pi('fw_b_last', 'will be the last one standing tonight', 3, { topics: ['opponent'] }),
+  pc('fw_b_constitution', 'be', 'the only one up here who has actually read the Constitution', 3, { topics: ['freedom'] }),
+  pi('fw_b_budget', 'will balance the budget with one hand and pet a puppy with the other', 3, { topics: ['economy'] }),
+  pi('fw_b_safe', 'will keep this country safe from all three of these people', 3, { topics: ['security'] }),
+  pc('fw_b_deserve', 'deserve', 'a better choice than these three', 3, { topics: ['pander'] }),
+  pi('fw_b_playground', 'will put a playground in every county', 3, { topics: ['children'] }),
+  pc('fw_b_smarter', 'be', 'smarter than everyone else on this stage combined', 2, { topics: ['jackass'] }),
+  pi('fw_b_scandals', 'can name every one of their scandals from memory', 2, { topics: ['opponent'] }),
+  pc('fw_b_backbone', 'be', 'the backbone of this great nation', 3, { topics: ['pander'] }),
+];
+
+/** Asides: the nasty ones dress up a rival's name; the kind ones flatter you or the voters. */
+export const FW_ASIDES: Card[] = [
+  md('fw_m_smell', 'smell', 'far worse in person than you would imagine', -3, { pre: 'I can tell you' }),
+  aside('fw_m_crooked', 'as crooked a politician as ever walked the earth', -3),
+  md('fw_m_nodding', 'have', 'been nodding off since the opening statement', -2),
+  aside('fw_m_phonebook', 'whose podium is standing on a phone book', -2),
+  aside('fw_m_anthem', 'who checked their phone during the national anthem', -2, { topics: ['freedom'] }),
+  aside('fw_m_hand', "who wrote tonight's answers on their own hand and still got them wrong", -3, { topics: ['record'] }),
+  aside('fw_m_cactus', "a person I wouldn't trust to water a cactus", -2),
+  md('fw_m_indicted', 'be', 'the most likely person on this stage to be indicted', -3, { topics: ['jackass'] }),
+  aside('fw_m_prepared', 'who, unlike these three, actually showed up prepared', 3),
+  aside('fw_m_stoop', 'who would never stoop to their level', 2),
+];
+
+export const FW_FINISHERS: Card[] = [
+  fin('fw_x_three', "and that's three for three", 1.4),
+  fin('fw_x_record', 'Let the record show', 1.4),
+  fin('fw_x_warm', "and I'm not even warmed up yet", 1.4),
+  fin('fw_x_writedown', 'Write that down, all three of you', 1.5),
+  fin('fw_x_podiums', 'and every other podium up here knows it', 1.5),
+];
+
+/** "Everyone else on stage", worded fresh each question (the all-rivals name button). */
+export const FW_EVERYONE: string[] = [
+  'All of the other idiots on this stage',
+  'The three stooges standing next to me',
+  'Every other clown behind a podium tonight',
+  'My so-called rivals',
+  'The rest of this sorry lineup',
+  'The other candidates up here',
+];
+
+export const FW_CARDS: Card[] = [...FW_ATTACKS, ...FW_BOASTS, ...FW_ASIDES, ...FW_FINISHERS];

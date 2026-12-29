@@ -1,7 +1,8 @@
 // The 4-WAY DEBATE (prototype, 2026-12-27): the player + 3 bot rivals, each with their own
 // approval bar. Rules from the CLAUDE.md design pass, with the changes the headless strategy
 // sim (scripts/sim-fourway.mjs) pointed to:
-//  - Whole-statement turns from an UNCONTESTED supply (own hand + a private deal per question)
+//  - Whole-statement turns from an UNCONTESTED supply: a fresh deal of 4-way-only cards each
+//    question (src/data/fourwayCards.ts; rivals add a few of their own signature cards),
 //    plus always-available NAME CHIPS (each rival, all of them, the voters, yourself).
 //    Power-ups are off.
 //  - Statements score with the normal scoring engine; the delta is then ROUTED by what each
@@ -16,8 +17,9 @@
 //    front-runner last (with a rotating seat order, who spoke last decided too many finishes).
 // Pure + seeded, like the 1v1 engine.
 import type { Card, Category, Opponent } from './types';
-import { OPPONENTS, TOPICS, PERIOD, PERIOD_ENABLED } from '../data/cards';
-import { buildPrivateDeck, buildSharedDeck, makeRng, shuffle, type Rng } from './deck';
+import { OPPONENTS, TOPICS, PERIOD, PERIOD_ENABLED, CONNECTORS } from '../data/cards';
+import { FW_ATTACKS, FW_BOASTS, FW_ASIDES, FW_FINISHERS, FW_EVERYONE } from '../data/fourwayCards';
+import { buildPrivateDeck, makeRng, shuffle, type Rng } from './deck';
 import { canAppend, isComplete } from './grammar';
 import { scoreStatement, statementParts } from './scoring';
 import { renderSentence } from './morphology';
@@ -36,6 +38,9 @@ export interface FourWayRules {
   spotlight: number; // attacks on the front-runner hit this much harder
   handSize: number;
   dealSize: number;
+  /** The deal's make-up: insults, boasts/panders, nasty asides, kind asides (plus one
+   *  connector and one finisher). */
+  mix: { insults: number; boasts: number; nasty: number; kind: number };
 }
 
 export const FOURWAY_RULES: FourWayRules = {
@@ -49,8 +54,9 @@ export const FOURWAY_RULES: FourWayRules = {
   allShare: 0.5,
   allSelf: 0.1,
   spotlight: 1.5,
-  handSize: 4,
-  dealSize: 5,
+  handSize: 3, // rivals only: a few of their own signature cards each question
+  dealSize: 10,
+  mix: { insults: 3, boasts: 3, nasty: 1, kind: 1 },
 };
 
 /** The default rematch roster: three opponents beaten earlier in the campaign, one per style. */
@@ -105,17 +111,12 @@ export interface FourWayState {
   rngState: number;
 }
 
-/** The shared glue each candidate's private deal comes from. Its "my opponent" cards stay in
- *  (they're the colorful subjects); they get aimed at a rival when played — see aimCard. */
-function glueCards(): Card[] {
-  return content(buildSharedDeck());
-}
-
-/** A question's private deal, built to be usable: two insults (so a named rival can actually
- *  be attacked), one boast or open verb, one noun, and one joiner (connector, aside or
- *  finisher), each drawn with a strong lean toward cards on the question's topic. */
-let glueCache: Card[] | undefined;
+/** A question's deal, from the 4-way-only cards (src/data/fourwayCards.ts): three insults (so
+ *  a named rival can actually be attacked), two boasts or panders, two asides (at least one
+ *  nasty), a connector and a finisher, each leaning 4:1 toward the question's topic. Fresh
+ *  every question, and nobody else can take them. */
 let dealSerial = 0;
+const JOINERS = ['c_and', 'c_but', 'c_because', 'c_therefore', 'c_which', 'c_seeing', 'c_plus', 'c_however'];
 function dealFor(state: FourWayState, rng: () => number): Card[] {
   const onTopic = (c: Card) => !!c.topics?.includes(state.topicId);
   const pick = (pool: Card[], taken: Set<string>): Card | undefined => {
@@ -126,15 +127,12 @@ function dealFor(state: FourWayState, rng: () => number): Card[] {
     for (let i = 0; i < opts.length; i++) if ((r -= w[i]) < 0) return opts[i];
     return opts[opts.length - 1];
   };
-  const GLUE = (glueCache ??= glueCards());
-  const pred = (f: (c: Card) => boolean) => GLUE.filter((c) => c.role === 'predicate' && f(c));
-  const buckets: Card[][] = [
-    pred((c) => !c.open && (c.sentiment ?? 0) < 0),
-    pred((c) => !c.open && (c.sentiment ?? 0) < 0),
-    pred((c) => !!c.open || (c.sentiment ?? 0) > 0),
-    GLUE.filter((c) => c.role === 'np'),
-    GLUE.filter((c) => c.role === 'connector' || c.role === 'modifier' || c.role === 'intensifier'),
-  ];
+  const connectors = CONNECTORS.filter((c) => JOINERS.includes(c.id));
+  const nasty = FW_ASIDES.filter((c) => (c.sentiment ?? 0) < 0);
+  const kind = FW_ASIDES.filter((c) => (c.sentiment ?? 0) > 0);
+  const m = state.rules.mix;
+  const rep = (b: Card[], n: number) => Array.from({ length: n }, () => b);
+  const buckets: Card[][] = [...rep(FW_ATTACKS, m.insults), ...rep(FW_BOASTS, m.boasts), ...rep(nasty, m.nasty), ...rep(kind, m.kind), connectors, FW_FINISHERS];
   const taken = new Set<string>();
   const out: Card[] = [];
   for (const b of buckets.slice(0, Math.max(state.rules.dealSize, 0))) {
@@ -230,7 +228,7 @@ function startQuestion(state: FourWayState): void {
   state.question = t.questions[Math.floor(rng() * t.questions.length)];
   for (const c of state.candidates) {
     c.deal = [];
-    draw(c.deck, c.hand, state.rules.handSize);
+    if (!c.isPlayer) draw(c.deck, c.hand, state.rules.handSize); // the player plays the 4-way cards alone
     c.deal = dealFor(state, rng);
   }
   // Trailing candidates speak first, the front-runner last; ties go by a rotating seat order.
@@ -265,7 +263,7 @@ export function nameChips(state: FourWayState, speaker: number): Card[] {
     .map(({ c }) => chipFor(c));
   return [
     ...rivals,
-    { id: 'fw_all', role: 'np', text: 'All of the other candidates on this stage', side: 'opponent', sentiment: -1, person: 3, number: 'plural', targetId: CHIP_ALL },
+    { id: 'fw_all', role: 'np', text: FW_EVERYONE[state.q % FW_EVERYONE.length], side: 'opponent', sentiment: -1, person: 3, number: 'plural', targetId: CHIP_ALL },
     { id: 'fw_voters', role: 'np', text: 'The voters', side: 'audience', sentiment: 2, person: 3, number: 'plural', topics: ['pander'] },
     { id: 'fw_me', role: 'np', text: 'I', side: 'self', sentiment: 1, person: 1, number: 'sing' },
   ];
@@ -342,7 +340,7 @@ export function playerEnd(state: FourWayState): FourWayStatement | undefined {
 }
 
 // ---------- bots ----------
-type Intent = { kind: 'self' } | { kind: 'one'; target: number } | { kind: 'all' };
+export type Intent = { kind: 'self' } | { kind: 'one'; target: number } | { kind: 'all' };
 
 /** The CLAUDE.md target rule: attack-style rivals go after the leader; brag/pander rivals
  *  raise themselves and only attack a rival who is close to winning. A little jitter. */
@@ -379,10 +377,10 @@ export function aimCard(card: Card, target: Candidate | undefined): Card {
 }
 
 /** A bot builds its whole statement in one go (uncontested supply, so no re-planning). */
-export function botStatement(state: FourWayState, i: number): Card[] {
+export function botStatement(state: FourWayState, i: number, forced?: Intent): Card[] {
   const rng = rngOf(state);
   const c = state.candidates[i];
-  const intent = botIntent(state, i, rng);
+  const intent = forced ?? botIntent(state, i, rng);
   const target = intent.kind === 'one' ? state.candidates[intent.target] : undefined;
   const chips = nameChips(state, i);
   let avail: Card[] = [...c.hand, ...c.deal];
